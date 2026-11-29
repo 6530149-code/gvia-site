@@ -1167,9 +1167,9 @@ function xlsxBlob(fileName, sheets) {
    ========================================================= */
 const CFG_KEY = 'gvia.cfg';
 let sb = null, D = null;
-const S = {donors: [], donations: [], commitments: [], failed_charges: [], calls: [], bank: [], cash: [], invoices: [], nedarim_review: [], campaigns: [], budget_projects: [], budget_items: [], month_close: [], fixed_payments: [], app_prefs: [], private_ledger: [], events: [], tasks: [], notes: []};
+const S = {donors: [], donations: [], commitments: [], failed_charges: [], calls: [], bank: [], cash: [], invoices: [], nedarim_review: [], campaigns: [], budget_projects: [], budget_items: [], month_close: [], fixed_payments: [], app_prefs: [], private_ledger: [], events: [], tasks: [], notes: [], alfon_review: []};
 const TABLES = Object.keys(S);
-const OPTIONAL = new Set(['nedarim_review', 'campaigns', 'budget_projects', 'budget_items', 'month_close', 'fixed_payments', 'app_prefs', 'private_ledger', 'events', 'tasks', 'notes']);   // קיימת רק אחרי עדכון 1
+const OPTIONAL = new Set(['nedarim_review', 'campaigns', 'budget_projects', 'budget_items', 'month_close', 'fixed_payments', 'app_prefs', 'private_ledger', 'events', 'tasks', 'notes', 'alfon_review']);   // קיימת רק אחרי עדכון 1
 let NEDARIM_READY = false;
 
 const getCfg = () => { if (window.GVIA_CONFIG?.url && window.GVIA_CONFIG?.key) return window.GVIA_CONFIG; try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch { return null; } };
@@ -1305,7 +1305,7 @@ function derive() {
   }
   for (const d of donors.values()) {
     d.tz = donorTz(d);
-    d.sq = [d.n, d.id, d.phone, d.phone2, d.city, d.father, d.email, d.tz, ...(d.extra?.nd_names || []), ...(d.extra?.nd_phones || []), ...(d.extra?.nd_ids || [])].filter(Boolean).join(' ');
+    d.sq = [d.n, d.id, d.phone, d.phone2, d.city, d.father, d.email, d.tz, ...(d.extra?.nd_names || []), ...(d.extra?.nd_phones || []), ...(d.extra?.more_phones || []), ...(d.extra?.nd_ids || [])].filter(Boolean).join(' ');
   }
   const sortDesc = (a, k) => a.sort((x, y) => (y[k] || '').localeCompare(x[k] || ''));
   const donations = sortDesc(allDons, 'd');
@@ -2819,7 +2819,7 @@ routes.donors = v => {
 };
 
 /* ---------------- כרטיס תורם ---------------- */
-const EXTRA_LABELS = {st: 'סטטוס', st84: 'סטטוס תשפ״ד', st85: 'סטטוס פ״ה', hk85: 'הו״ק פ״ה', v85: 'תשפ״ה', study: 'שעת לימוד', purim86: 'צפי לפורים פ״ו', kvitel: 'קוויטעל'};
+const EXTRA_LABELS = {st: 'סטטוס', st84: 'סטטוס תשפ״ד', st85: 'סטטוס פ״ה', hk85: 'הו״ק פ״ה', v85: 'תשפ״ה', study: 'שעת לימוד', purim86: 'צפי לפורים פ״ו', kvitel: 'קוויטעל', more_phones: 'טלפונים נוספים', wife: 'שם האשה', wife_tz: 'ת״ז האשה', mother: 'שם האם', hood: 'שכונה', zip: 'מיקוד'};
 let donorTab = 'don';
 routes.donor = (v, id) => {
   v.onclick = null;
@@ -2839,7 +2839,7 @@ routes.donor = (v, id) => {
       ${f('ת״ז', esc(d.tz))}${f('טלפון', d.phone ? `<a href="tel:${esc(d.phone.replace(/[^\d+]/g, ''))}">${esc(d.phone)}</a>` : '')}${f('טלפון נוסף', esc(d.phone2))}${f('אימייל', esc(d.email))}
       ${f('ישוב', esc(d.city))}${f('ארץ', esc(d.country))}${f('כתובת', esc(d.address))}
       ${f('שם האב', esc(d.father))}${f('שם החותן', esc(d.father_in_law))}
-      ${Object.entries(EXTRA_LABELS).map(([k, l]) => f(l, esc(ex[k]))).join('')}
+      ${Object.entries(EXTRA_LABELS).map(([k, l]) => f(l, esc(Array.isArray(ex[k]) ? ex[k].join(' · ') : ex[k]))).join('')}
       ${f('מבצעים', esc([...d.camps].join(' · ')))}
       ${d.notes ? `<div style="grid-column:1/-1"><small>הערות</small>${esc(d.notes)}</div>` : ''}
     </div></div></div>
@@ -3824,7 +3824,7 @@ routes.nedarim = async v => {
   const grpN = r => gCount.get(gk(r.payload)) || 1;
   const grpOf = r => { const k = gk(r.payload); return k ? rev.filter(x => gk(x.payload) === k) : [r]; };
   // הצעת תורם: לפי טלפון שכבר קיים בכרטיס, ואם לא – לפי שם דומה
-  const phIdx = new Map(); for (const d of D.donorList) for (const ph of [d.phone, d.phone2, ...(d.extra?.nd_phones || [])]) { const k = phone9(ph); if (k.length >= 9) { if (!phIdx.has(k)) phIdx.set(k, new Set()); phIdx.get(k).add(d.id); } }
+  const phIdx = new Map(); for (const d of D.donorList) for (const ph of [d.phone, d.phone2, ...(d.extra?.nd_phones || []), ...(d.extra?.more_phones || [])]) { const k = phone9(ph); if (k.length >= 9) { if (!phIdx.has(k)) phIdx.set(k, new Set()); phIdx.get(k).add(d.id); } }
   // הצעה רק כשהכל מתאים: שם דומה + אותו ישוב + (אותו טלפון או אותה ת"ז)
   const tzIdx = new Map(); for (const d of D.donorList) for (const z of [donorTz(d), ...(d.extra?.nd_ids || [])]) { const k = String(z || '').replace(/\D/g, '').replace(/^0+/, ''); if (k.length >= 5) { if (!tzIdx.has(k)) tzIdx.set(k, new Set()); tzIdx.get(k).add(d.id); } }
   const sugFor = r => {
@@ -5458,6 +5458,7 @@ routes.today = v => {
     {k: 'nd', label: 'נדרים לשיוך', n: nd.length, sub: 'תרומה בלי תורם', crit: nd.length > 0, rows: nd, head: ['שם בנדרים', 'פרטים', ''],
       row: r => r.dup ? `<div class="tr"><b>כפילות אפשרית · ${donorLink(r.dup.n.donor_id)}</b><span>${money(r.dup.n.amount)} · נדרים ${fdate(r.dup.n.d)} מול ${fdate(r.dup.o.d)}</span><span></span><span class="acts"><a class="btn sm" href="#nedarim">טיפול</a></span></div>`
         : `<div class="tr"><b>${esc(r.payload.name || 'ללא שם')}</b><span>${money(r.payload.amount)} · ${fdate(r.payload.date)} · ${({unmatched: 'לא נמצא תורם', ambiguous: 'כמה אפשרויות', incomplete: 'חסר סכום או תאריך'})[r.reason] || r.reason}</span><span class="ph">${esc(r.payload.phone || '')}</span><span class="acts"><a class="btn sm primary" href="#nedarim">שיוך</a></span></div>`},
+    alfTile(),
     {k: 'bill', label: 'חשבוניות', n: T.bills.length + ASK.length, sub: ASK.length ? `${ASK.length} מהמייל לאישור` : 'לתשלום השבוע', rows: T.bills, head: ['חשבונית', 'לתשלום עד', ''],
       extra: ASK.length ? `<div class="tr"><b>📥 ${ASK.length} חשבוניות מהמייל ממתינות לאישור</b><span></span><span></span><span class="acts"><a class="btn sm primary" href="#finance/inv">לבדיקה</a></span></div>` : '',
       row: i => `<div class="tr"><b>${esc(i.for_what || i.activity || 'חשבונית')}</b><span>${money(i.amount)} · <span class="${i.due_date < t ? 'over' : ''}">עד ${fdate(i.due_date)}</span></span><span></span><span class="acts"><button class="btn sm" data-paid="${i.id}">✓ שולם</button></span></div>`},
@@ -5499,9 +5500,66 @@ routes.today = v => {
       if (b.dataset.failok) { b.disabled = true; await resolveFailed(S.failed_charges.find(f => f.id === +b.dataset.failok)); }
       if (b.dataset.commit) commitmentForm(S.commitments.find(c => c.id === +b.dataset.commit));
       if (b.dataset.paid) { b.disabled = true; await markPaid(S.invoices.find(i => i.id === +b.dataset.paid)); }
+      if (b.dataset.alf) await alfAct(b);
     } catch (ex) { toast('שגיאה: ' + ex.message, true); b.disabled = false; }
   };
 };
+/* =========================================================
+   השלמות מהאלפון של אי פי טי (כסלו פ״ז) – תור לטיפול
+   dup: כרטיס זמני שנראה כמו כרטיס קיים · name: שם שונה באלפון · newcard: אין כרטיס באי פי טי
+   ========================================================= */
+const ALF_ORDER = {dup: 0, name: 1, newcard: 2};
+function alfOpen() {
+  return (S.alfon_review || []).filter(r => !r.done && D.donors.has(+r.donor_id))
+    .sort((a, b) => ALF_ORDER[a.kind] - ALF_ORDER[b.kind] || a.id - b.id);
+}
+function alfTile() {
+  const rows = alfOpen(), c = k => rows.filter(r => r.kind === k).length;
+  return {k: 'alf', label: 'השלמות מהאלפון', n: rows.length, soft: !c('dup'), sub: rows.length ? `${c('dup')} כפולים · ${c('name')} שמות · ${c('newcard')} בלי כרטיס` : 'הכל טופל',
+    rows, head: ['תורם', 'מה צריך לבדוק', ''], row: alfRow};
+}
+function alfRow(r) {
+  const d = D.donors.get(+r.donor_id), x = r.data || {}, done = `<button class="btn sm" data-alf="skip" data-id="${r.id}">${r.kind === 'name' ? 'להשאיר כמו שזה' : r.kind === 'dup' ? 'לא אותו אדם' : '✓ טופל'}</button>`;
+  if (r.kind === 'dup') {
+    const cs = (x.cands || []).filter(c => D.donors.has(+c));
+    return `<div class="tr"><b>${donorLink(d.id)} <small class="muted">(מס׳ זמני ${d.id})</small></b><span>נראה כמו ${cs.map(c => donorLink(+c) + ` <small class="muted">(${c})</small>`).join(' / ') || '—'} · ${esc(x.why || '')}</span><span></span><span class="acts">${cs.map(c => `<button class="btn sm primary" data-alf="merge" data-id="${r.id}" data-to="${c}">לאחד ל-${c}</button>`).join('')}${done}</span></div>`;
+  }
+  if (r.kind === 'name') return `<div class="tr"><b>${donorLink(d.id)} <small class="muted">(${d.id})</small></b><span>אצלנו: <b>${esc(d.name || '')}</b> · באלפון: <b>${esc(x.alf_name || [x.alf_family, x.alf_first].join(' '))}</b></span><span></span><span class="acts"><button class="btn sm primary" data-alf="name" data-id="${r.id}">לשם מהאלפון</button>${done}</span></div>`;
+  return `<div class="tr"><b>${donorLink(d.id)} <small class="muted">(מס׳ זמני ${d.id})</small></b><span>אין לו כרטיס באי פי טי – צריך לפתוח כרטיס חדש${d.cnt ? ` · ${nf0.format(d.cnt)} תרומות` : ''}${d.city ? ' · ' + esc(d.city) : ''}</span><span class="ph">${esc([d.phone, d.phone2].filter(Boolean)[0] || '')}</span><span class="acts"><button class="btn sm primary" data-alf="num" data-id="${r.id}">יש מספר מאי פי טי</button>${done}</span></div>`;
+}
+async function alfDone(r, result) {
+  applyRows('alfon_review', await api.update('alfon_review', r.id, {done: true, result}));
+}
+async function alfAct(b) {
+  const r = (S.alfon_review || []).find(x => x.id === +b.dataset.id); if (!r) return;
+  const d = D.donors.get(+r.donor_id), act = b.dataset.alf;
+  if (act === 'skip') { b.disabled = true; await alfDone(r, r.kind === 'dup' ? 'לא אותו אדם' : 'הושאר'); toast('סומן ✓'); return; }
+  if (act === 'name') {
+    b.disabled = true; const x = r.data || {};
+    applyRowsQuiet('donors', await api.update('donors', d.id, {first_name: x.alf_first, family: x.alf_family, name: [x.alf_family, x.alf_first].filter(Boolean).join(' ')}));
+    await alfDone(r, 'עודכן לשם מהאלפון'); toast('השם עודכן ✓'); return;
+  }
+  if (act === 'merge') {
+    const to = +b.dataset.to, o = D.donors.get(to);
+    if (!confirm(`לאחד את "${d.n}" (${d.id}) לתוך "${o ? o.n : to}" (${to})? כל התרומות יעברו למספר ${to}.`)) return;
+    b.disabled = true;
+    try { await mergePair(to, d.id); } catch (ex) { mergeErr(ex); b.disabled = false; return; }
+    await api.update('alfon_review', r.id, {done: true, result: 'אוחד ל-' + to});
+    S.alfon_review = await fetchAll('alfon_review'); await afterMerge(1); return;
+  }
+  if (act === 'num') {
+    openForm({title: 'מספר מאי פי טי', sub: `פותחים לו כרטיס בתוכנת הסליקה ומקלידים כאן את המספר. כל התרומות של "${esc(d.n)}" יעברו מהמספר הזמני ${d.id} למספר החדש.`,
+      fields: [{k: 'nid', label: 'מספר תורם באי פי טי', t: 'number', req: true}], submitLabel: 'החלפה',
+      onSubmit: async v => {
+        const nid = +v.nid; if (!nid || nid === d.id) throw new Error('צריך מספר אחר');
+        if (D.donors.has(nid)) throw new Error(`מספר ${nid} כבר קיים (${D.donors.get(nid).n}). אם זה אותו אדם – "איחוד עם כרטיס אחר" בכרטיס התורם`);
+        try { await renumDonor(d.id, nid); } catch (ex) { mergeErr(ex); return; }
+        await api.update('alfon_review', r.id, {done: true, result: 'קיבל מספר ' + nid});
+        await reload('donors', 'donations', 'commitments', 'calls', 'failed_charges', 'nedarim_review', 'alfon_review'); toast(`המספר הוחלף ל-${nid} ✓`);
+      }});
+  }
+}
+
 
 /* =========================================================
    דוחות – תמונת מצב מצומצמת, בלי גרפים: 4 מספרים, חודש מול חודש, 10 המובילים
