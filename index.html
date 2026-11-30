@@ -719,6 +719,31 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .nt-foot{display:flex;justify-content:space-between;align-items:center;opacity:.55}
 .nt-card:hover .nt-foot{opacity:1}
 .nt-del:hover{color:#b42318}
+.ws{position:fixed;inset:0;z-index:40;background:var(--page);display:flex;flex-direction:column;padding:12px 16px;gap:10px}
+.ws[hidden]{display:none}
+body.ws-open{overflow:hidden}
+body.ws-open .nt-fab,body.ws-open .nt-panel{display:none}
+.ws-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ws-top>b{font-size:19px}
+.ws-top select,.ws-q{border:1px solid var(--border-2);border-radius:8px;padding:6px 9px;background:var(--surface);color:var(--ink);font:inherit}.ws-q{width:230px}
+.ws-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px}
+.ws-list{display:flex;flex-direction:column;min-height:0;overflow:hidden}.ws-scroll{flex:1;overflow:auto}
+.ws-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.ws-t th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:start;padding:8px;font-size:12px;color:var(--ink-2);white-space:nowrap;cursor:pointer;border-bottom:1px solid var(--border)}
+.ws-t th.s1::after{content:" ▴";color:var(--accent)}.ws-t th.s-1::after{content:" ▾";color:var(--accent)}
+.ws-t td{padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.ws-t tbody tr{cursor:pointer}.ws-t tbody tr:hover td{background:var(--surface-2)}.ws-t tr.sel td{background:var(--accent-soft)!important}.ws-t tr.dn td{opacity:.5}
+.ws-tag{font-size:11px;border-radius:6px;padding:2px 7px;white-space:nowrap}.ws-tag.no{background:#fde8e8;color:var(--crit-ink)}.ws-tag.mid{background:#fff3d6;color:#8a5a00}.ws-tag.ok{background:#e3f3e3;color:var(--good-ink)}
+.ws-bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--surface-2);border-top:1px solid var(--border)}
+.ws-side{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ws-h h3{margin:0;font-size:18px}
+.ws-facts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ws-facts>div{background:var(--surface-2);border-radius:8px;padding:6px 8px;font-size:13px;overflow-wrap:anywhere}.ws-facts small{display:block;color:var(--muted);font-size:11px}
+.ws-box{border:1px dashed var(--border-2);border-radius:8px;padding:8px;font-size:13px}.ws-box .tr{display:flex;flex-direction:column;gap:6px}.ws-box .acts{display:flex;gap:6px;flex-wrap:wrap}
+.ws-res,.ws-next{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.ws .chip{border:1px solid var(--border-2);background:var(--surface);border-radius:99px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}.ws .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ws-call textarea{width:100%;min-height:58px;border:1px solid var(--border-2);border-radius:8px;padding:6px;font:inherit;background:var(--surface);color:var(--ink);box-sizing:border-box}
+.ws-nav{display:flex;gap:6px;flex-wrap:wrap}.ws-nav .primary{margin-inline-start:auto}
+.ws-log{border-top:1px solid var(--border);padding-top:8px;font-size:13px}.ws-log p{margin:5px 0}
+@media (max-width:900px){.ws-main{grid-template-columns:1fr;grid-template-rows:1fr auto}.ws-side{max-height:55vh}.ws-q{width:100%}}
 .nt-b{background:none;border:0;cursor:pointer;color:var(--accent);font:inherit;font-size:12.5px;padding:2px 6px}
 .nt-fab{position:fixed;left:22px;bottom:78px;z-index:60;width:54px;height:54px;border-radius:50%;border:0;background:#c9a227;color:#3a2a00;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .nt-fab:hover{transform:scale(1.05)}
@@ -5480,7 +5505,7 @@ routes.today = v => {
     <div class="fxstrip"><b>📌 הערות נעוצות:</b>${fx.map(n => `<a href="#notes" class="fx-n">${esc(n.title || String(n.body || '').split('\n')[0] || (n.items || []).map(i => i.text).slice(0, 2).join(', ')).slice(0, 70)}${(n.items || []).length ? ` <small>(${(n.items || []).filter(i => !i.done).length} לסימון)</small>` : ''}</a>`).join('') || '<span class="muted" style="background:none">אין – נועצים הערה ב-📌</span>'}<a href="#notes" class="muted" style="margin-inline-start:auto">כל ההערות ←</a></div>
     <div class="tiles">${TILES.map(x => `<button type="button" class="${cls(x)}${x.k === TODAY_SEL ? ' sel' : ''}" data-tile="${x.k}"><span class="tn">${x.show || nf0.format(x.n)}</span><span class="tl1">${esc(x.label)}</span><span class="tl2">${esc(x.sub || '')}</span></button>`).join('')}</div>
     <div class="today-main">
-      <section class="card tlist"><div class="hd"><h3>${esc(sel.label)} · ${sel.show || nf0.format(sel.k === 'spec' ? ev.length : sel.n)}</h3><span class="hint">לחיצה על קובייה אחרת מחליפה את הרשימה</span></div>${listHtml}</section>
+      <section class="card tlist"><div class="hd"><h3>${esc(sel.label)} · ${sel.show || nf0.format(sel.k === 'spec' ? ev.length : sel.n)}</h3>${wsCfg(sel.k) && sel.rows.length ? `<button class="btn sm primary" data-ws>⤢ מסך עבודה מלא</button>` : '<span class="hint">לחיצה על קובייה אחרת מחליפה את הרשימה</span>'}</div>${listHtml}</section>
       <aside class="card myday"><div class="hd"><h3>היום שלי</h3><a href="#tasks" class="btn sm">ליומן ←</a></div>
         ${typeof myDayHtml === 'function' ? myDayHtml(t) : ''}
       </aside>
@@ -5490,6 +5515,7 @@ routes.today = v => {
     const tile = e.target.closest('[data-tile]'); if (tile) { TODAY_SEL = tile.dataset.tile; routes.today(v); return; }
     const ex = e.target.closest('[data-expand]'); if (ex) { e.preventDefault(); EXPANDED.add(ex.dataset.expand); routes.today(v); return; }
     if (e.target.closest('[data-newtask]')) { taskForm({d: t}); return; }
+    if (e.target.closest('[data-ws]')) { openWorkspace(sel); return; }
     const tk = e.target.closest('[data-task]'); if (tk) { e.preventDefault(); taskForm((S.tasks || []).find(x => String(x.id) === tk.dataset.task) || {}); return; }
     const tkd = e.target.closest('[data-taskdone]'); if (tkd) { await toggleTaskDone(tkd.dataset.taskdone, tkd.dataset.day); return; }
     const evx = e.target.closest('[data-evedit]'); if (evx) { e.preventDefault(); eventForm(S.events.find(x => String(x.id) === evx.dataset.evedit)); return; }
@@ -5560,6 +5586,199 @@ async function alfAct(b) {
       }});
   }
 }
+
+/* =========================================================
+   מסך עבודה מלא – כל רשימה מ"לטיפול היום" בטבלה רחבה + חלונית צד לתיעוד שיחה ברצף
+   ========================================================= */
+let WS = null;
+const WS_KINDS = {dup: 'כפול', name: 'שם שונה', newcard: 'בלי כרטיס'};
+function wsCfg(k) {
+  const y0 = D.years[0], C = (l, v, h) => ({l, v, h: h || (it => esc(v(it) ?? ''))});
+  const M = {
+    rem: {id: c => c.donor_id, cols: [C('תזכורת ל-', it => it.r.next_date, it => `<span class="${it.r.next_date < today() ? 'over' : ''}">${fdate(it.r.next_date)}</span>`), C('מה', it => [it.r.result, it.r.notes].filter(Boolean).join(' · '))]},
+    fail: {id: f => f.donor_id, cols: [C('סכום', it => +it.r.amount || 0, it => money(it.r.amount)), C('סיבה', it => it.r.error || '')]},
+    stop: {id: d => d.id, cols: [C('ימים מאז חיוב', it => it.r.gap || 0), C('סכום חודשי', it => +it.r.recAmt || 0, it => money(it.r.recAmt)), C('חיוב אחרון', it => it.r.recLast || '', it => fdate(it.r.recLast))]},
+    fol: {id: c => c.donor_id, cols: [C('סכום', it => +it.r.total || 0, it => money(it.r.total)), C('מעקב', it => it.r.follow_up || '', it => fdate(it.r.follow_up)), C('מגבית', it => it.r.campaign || '')]},
+    lap: {id: d => d.id, cols: [C(`ב-${y0 - 1}`, it => +it.r.py || 0, it => money(it.r.py)), C('תרומה אחרונה', it => it.r.last || '', it => fdate(it.r.last))]},
+    spec: {id: x => x.donors?.[0]?.d?.id, cols: [C('מתי', it => it.r.when), C('אירוע', it => [it.r.title, it.r.kind].filter(Boolean).join(' · '))]},
+    alf: {id: r => +r.donor_id, cols: [C('סוג', it => WS_KINDS[it.r.kind] || it.r.kind), C('פרטים', it => it.r.kind === 'name' ? 'באלפון: ' + (it.r.data?.alf_name || '') : it.r.kind === 'dup' ? 'נראה כמו ' + (it.r.data?.cands || []).join(' / ') : 'צריך לפתוח כרטיס באי פי טי')]},
+  }[k];
+  if (!M) return null;
+  const dn = it => it.d;
+  M.all = [
+    C('תורם', it => dn(it)?.n || '', it => `<b>${esc(dn(it)?.n || '—')}</b>`),
+    C('עיר', it => dn(it)?.city || ''),
+    ...M.cols,
+    C('סה״כ השנה', it => dn(it)?.byYear?.[y0] || 0, it => dn(it)?.byYear?.[y0] ? money(dn(it).byYear[y0]) : ''),
+    C('שיחה אחרונה', it => dn(it)?.lastCall?.at || '', it => { const c = dn(it)?.lastCall; return c ? `${fdate(atDay(c.at))} · ${esc(c.result || '')}` : '—'; }),
+    C('טלפון', it => dn(it)?.phone || '', it => `<span class="ph" dir="ltr">${esc([dn(it)?.phone, dn(it)?.phone2].filter(Boolean)[0] || '')}</span>`),
+    C('מצב', it => wsState(it)[1], it => { const [t, c] = wsState(it); return `<span class="ws-tag ${c}">${t}</span>`; }),
+  ];
+  return M;
+}
+function wsState(it) {
+  const t = today(), r = it.r, id = it.d?.id;
+  const callsToday = id ? (D.callsByDonor.get(id) || []).filter(c => atDay(c.at) === t) : [];
+  if (WS.k === 'alf' && r.done) return ['טופל ✓', 'ok'];
+  if (WS.k === 'fail' && r.resolved) return ['טופל ✓', 'ok'];
+  if (callsToday.length) { const c = callsToday[0]; return c.next_date && c.next_date > t ? ['לחזור ' + fdate(c.next_date).slice(0, 5), 'mid'] : ['טופל ✓', 'ok']; }
+  return ['לא טופל', 'no'];
+}
+function openWorkspace(tile) {
+  const cfg = wsCfg(tile.k); if (!cfg) return;
+  const items = tile.rows.map((r, i) => ({key: i, r, d: D.donors.get(+cfg.id(r))})).filter(it => it.d);
+  WS = {k: tile.k, label: tile.label, items, sel: items[0]?.key ?? null, checked: new Set(), q: '', city: '', st: '', sort: null, dir: 1, res: '', next: ''};
+  let el = document.getElementById('ws');
+  if (!el) { el = document.createElement('div'); el.id = 'ws'; el.className = 'ws'; document.body.appendChild(el); }
+  el.hidden = false; document.body.classList.add('ws-open');
+  wsDraw();
+}
+function closeWorkspace() { const el = document.getElementById('ws'); if (el) { el.hidden = true; el.innerHTML = ''; } WS = null; document.body.classList.remove('ws-open'); }
+function wsRefreshRows() {   // אחרי reload – מחברים מחדש לתורמים ולשורות העדכניות
+  if (!WS) return;
+  for (const it of WS.items) {
+    it.d = D.donors.get(it.d?.id) || it.d;
+    if (WS.k === 'alf') it.r = (S.alfon_review || []).find(x => x.id === it.r.id) || it.r;
+    if (WS.k === 'fail') it.r = S.failed_charges.find(x => x.id === it.r.id) || it.r;
+  }
+  WS.items = WS.items.filter(it => D.donors.has(it.d?.id));
+}
+function wsVisible() {
+  const cfg = wsCfg(WS.k), q = WS.q.trim();
+  let L = WS.items.filter(it => {
+    const d = it.d;
+    if (WS.city && (d.city || '') !== WS.city) return false;
+    if (WS.st && (WS.st === 'open') !== (wsState(it)[1] === 'no')) return false;
+    if (q && ![d.n, d.city, d.phone, d.phone2, d.id, ...(d.extra?.more_phones || [])].filter(Boolean).join(' ').includes(q)) return false;
+    return true;
+  });
+  if (WS.sort != null) { const c = cfg.all[WS.sort]; L = [...L].sort((a, b) => { const x = c.v(a), y = c.v(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'he')) * WS.dir; }); }
+  return L;
+}
+function wsDraw() {
+  const el = document.getElementById('ws'); if (!el || !WS) return;
+  wsRefreshRows();
+  const cfg = wsCfg(WS.k), L = wsVisible(), cities = uniq(WS.items.map(it => it.d.city).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'he'));
+  if (!L.find(it => it.key === WS.sel)) WS.sel = L[0]?.key ?? null;
+  const doneN = WS.items.filter(it => wsState(it)[1] !== 'no').length, chk = [...WS.checked].filter(k => L.find(it => it.key === k));
+  el.innerHTML = `<div class="ws-top"><b>${esc(WS.label)}</b><span class="pill">${nf0.format(WS.items.length)} ברשימה</span><span class="pill">${nf0.format(doneN)} טופלו</span>
+      <input class="ws-q" type="search" placeholder="🔍 חיפוש שם / עיר / טלפון" value="${esc(WS.q)}" data-wsq>
+      <select data-wscity><option value="">כל הערים</option>${cities.map(c => `<option${c === WS.city ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select data-wsst><option value="">הכל</option><option value="open"${WS.st === 'open' ? ' selected' : ''}>לא טופל</option><option value="done"${WS.st === 'done' ? ' selected' : ''}>טופל</option></select>
+      <span style="flex:1"></span><button class="btn" data-wsprint>🖨 הדפסה</button><button class="btn" data-wsclose>✕ סגירה (Esc)</button></div>
+    <div class="ws-main">
+      <div class="ws-list card"><div class="ws-scroll"><table class="ws-t"><thead><tr><th><input type="checkbox" data-wsall${chk.length && chk.length === L.length ? ' checked' : ''}></th>${cfg.all.map((c, i) => `<th data-wssort="${i}" class="${WS.sort === i ? 's' + WS.dir : ''}">${esc(c.l)}</th>`).join('')}</tr></thead>
+        <tbody>${L.map(it => `<tr data-wsrow="${it.key}" class="${it.key === WS.sel ? 'sel' : ''} ${wsState(it)[1] === 'ok' ? 'dn' : ''}"><td><input type="checkbox" data-wschk="${it.key}"${WS.checked.has(it.key) ? ' checked' : ''}></td>${cfg.all.map(c => `<td>${c.h(it)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cfg.all.length + 1}" class="muted" style="text-align:center;padding:30px">אין שורות לפי הסינון</td></tr>`}</tbody></table></div>
+        ${chk.length ? `<div class="ws-bulk"><b>${chk.length} מסומנים:</b>${WS.k === 'alf' ? '' : `<button class="btn sm" data-wsbulk="done">✓ סמן כטופל</button><button class="btn sm" data-wsbulk="tom">⏰ תזכורת למחר</button>`}<button class="btn sm" data-wsbulk="note">📝 להערות</button><button class="btn sm" data-wsbulk="clear">ביטול סימון</button></div>` : ''}
+      </div>
+      <aside class="ws-side card">${wsSide()}</aside>
+    </div>`;
+}
+function wsSide() {
+  const it = WS.items.find(x => x.key === WS.sel); if (!it) return '<div class="empty">בוחרים שורה ברשימה</div>';
+  const d = it.d, y0 = D.years[0], calls = (D.callsByDonor.get(d.id) || []).slice(0, 5);
+  const f = (l, v) => v ? `<div><small>${esc(l)}</small>${v}</div>` : '';
+  const phones = [d.phone, d.phone2, ...(d.extra?.more_phones || [])].filter(Boolean);
+  const special = WS.k === 'alf' ? `<div class="ws-box">${alfRow(it.r)}</div>`
+    : WS.k === 'fail' && !it.r.resolved ? `<div class="ws-box"><b>אשראי נכשל:</b> ${money(it.r.amount)} · ${esc(it.r.error || '')} <button class="btn sm" data-wsfail>✓ טופל</button></div>`
+    : WS.k === 'fol' ? `<div class="ws-box"><b>התחייבות:</b> ${money(it.r.total)} · ${esc(it.r.campaign || '')} <button class="btn sm" data-wscommit>עדכון</button></div>` : '';
+  const quick = [['ללא', ''], ['מחר', addDays(today(), 1)], ['3 ימים', addDays(today(), 3)], ['שבוע', addDays(today(), 7)], ['חודש', addDays(today(), 30)]];
+  return `<div class="ws-h"><h3>${esc([d.title, d.n].filter(Boolean).join(' '))}</h3><small class="muted">מס׳ ${d.id}${d.city ? ' · ' + esc(d.city) : ''}${d.address ? ' · ' + esc(d.address) : ''}</small></div>
+    <div class="ws-facts">
+      ${f('טלפון', phones.map(p => `<a href="tel:${esc(p.replace(/[^\d+]/g, ''))}" dir="ltr">${esc(p)}</a>`).join('<br>'))}
+      ${f('הוראת קבע', d.rec ? money(d.recAmt) + ' לחודש' + (d.recLast ? ` · אחרון ${fdate(d.recLast)}` : '') : '')}
+      ${f(`תרומות ${y0}`, money(d.byYear?.[y0] || 0))}${f(`תרומות ${y0 - 1}`, d.byYear?.[y0 - 1] ? money(d.byYear[y0 - 1]) : '')}
+      ${f('תרומה אחרונה', d.last ? `${fdate(d.last)} · ${money(d.lastAmt)}` : '')}${f('שם האב', esc(d.father || ''))}
+      ${f('שם האשה', esc(d.extra?.wife || ''))}${f('שכונה', esc(d.extra?.hood || ''))}
+    </div>${special}
+    <div class="ws-call"><b>תיעוד שיחה</b>
+      <div class="ws-res">${RESULTS.map(r => `<button type="button" class="chip${WS.res === r ? ' on' : ''}" data-wsres="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <textarea data-wsnote placeholder="סיכום השיחה (לא חובה)">${esc(WS.note || '')}</textarea>
+      <div class="ws-next"><small>להתקשר שוב:</small>${quick.map(([l, v]) => `<button type="button" class="chip${WS.next === v ? ' on' : ''}" data-wsnext="${v}">${l}</button>`).join('')}${WS.next ? `<small>${fdate(WS.next)}</small>` : ''}</div>
+    </div>
+    <div class="ws-nav"><button class="btn" data-wsmove="-1">→ הקודם</button><a class="btn" href="#donor/${d.id}" data-wscard>כרטיס מלא</a><button class="btn" data-wsdon>₪ תרומה</button><button class="btn primary" data-wssave>${WS.res ? 'שמור והבא ←' : 'הבא ←'}</button></div>
+    <div class="ws-log"><b>שיחות קודמות</b>${calls.map(c => `<p><small>${fdate(atDay(c.at))}</small> · ${esc(c.result || '')}${c.notes ? ' – ' + esc(c.notes) : ''}${c.next_date && !c.done ? ` <small class="muted">(לחזור ${fdate(c.next_date)})</small>` : ''}</p>`).join('') || '<p class="muted">אין שיחות קודמות</p>'}</div>`;
+}
+function wsMove(step) {
+  const L = wsVisible(), i = L.findIndex(it => it.key === WS.sel);
+  let j = i + step;
+  if (step > 0) { const k = L.findIndex((it, x) => x > i && wsState(it)[1] === 'no'); j = k >= 0 ? k : Math.min(i + 1, L.length - 1); }
+  if (L[j]) { WS.sel = L[j].key; WS.res = ''; WS.note = ''; WS.next = ''; }
+  wsDraw();
+  const tr = document.querySelector(`#ws tr[data-wsrow="${WS.sel}"]`); if (tr) tr.scrollIntoView({block: 'nearest'});
+}
+async function wsSaveCall(after) {
+  const it = WS.items.find(x => x.key === WS.sel); if (!it) return;
+  const res = WS.res, note = (document.querySelector('#ws [data-wsnote]')?.value || '').trim();
+  if (res) {
+    await api.insert('calls', [{donor_id: it.d.id, result: res, notes: note || null, next_date: WS.next || null}]);
+    if (WS.k === 'rem' && !it.r.done) { try { await api.update('calls', it.r.id, {done: true}); } catch (ex) { console.warn(ex); } }
+    await reload('calls'); toast('השיחה נשמרה ✓');
+    if (/התחייב/.test(res)) { commitmentForm({donor_id: it.d.id}); }
+    else if (/תרם/.test(res)) { donationForm({donor_id: it.d.id}); }
+  }
+  if (after !== false) wsMove(1);
+}
+async function wsBulk(kind) {
+  const keys = [...WS.checked], its = WS.items.filter(it => keys.includes(it.key));
+  if (kind === 'clear') { WS.checked.clear(); wsDraw(); return; }
+  if (kind === 'note') {
+    await saveNote(null, {title: `${WS.label} – ${fdate(today())}`, body: null, items: its.map(it => ({text: `${it.d.n}${it.d.phone ? ' ' + it.d.phone : ''}${it.d.city ? ' · ' + it.d.city : ''}`, done: false})), color: null, pinned: false});
+    toast(`נוצרה הערה עם ${its.length} שורות ✓`); WS.checked.clear(); wsDraw(); return;
+  }
+  if (!confirm(`${kind === 'done' ? 'לסמן כטופל' : 'לקבוע תזכורת למחר ל-'} ${its.length} תורמים?`)) return;
+  const rows = its.map(it => kind === 'done' ? {donor_id: it.d.id, result: 'טופל', notes: 'ממסך עבודה – ' + WS.label} : {donor_id: it.d.id, result: 'תזכורת', notes: WS.label, next_date: addDays(today(), 1)});
+  if (WS.k === 'fail' && kind === 'done') { for (const it of its) if (!it.r.resolved) await resolveFailed(it.r); }
+  else await api.insert('calls', rows);
+  if (WS.k === 'rem' && kind === 'done') for (const it of its) if (!it.r.done) { try { await api.update('calls', it.r.id, {done: true}); } catch (ex) { console.warn(ex); } }
+  await reload('calls'); WS.checked.clear(); toast('עודכן ✓'); wsDraw();
+}
+function wsPrint() {
+  const cfg = wsCfg(WS.k), L = wsVisible(), cols = cfg.all.filter(c => c.l !== 'מצב');
+  const w = window.open('', '_blank'); if (!w) { toast('הדפדפן חסם חלון קופץ', true); return; }
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(WS.label)}</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:11px}h2{margin:0 0 8px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;text-align:right}th{background:#eee}td.n{width:18px}</style></head><body>
+    <h2>${esc(WS.label)} · ${fdate(today())} · ${L.length}</h2><table><tr><th></th>${cols.map(c => `<th>${esc(c.l)}</th>`).join('')}<th>הערות</th></tr>
+    ${L.map(it => `<tr><td class="n">☐</td>${cols.map(c => `<td>${c.h(it)}</td>`).join('')}<td style="width:22%"></td></tr>`).join('')}</table><script>print()<\/script></body></html>`);
+  w.document.close();
+}
+document.addEventListener('click', async e => {
+  if (!WS || !e.target.closest('#ws')) return;
+  const t = e.target, q = s => t.closest(s);
+  try {
+    if (q('[data-wsclose]')) { closeWorkspace(); return; }
+    if (q('[data-wscard]')) { closeWorkspace(); return; }
+    if (q('[data-wsprint]')) { wsPrint(); return; }
+    const so = q('[data-wssort]'); if (so) { const i = +so.dataset.wssort; WS.dir = WS.sort === i ? -WS.dir : 1; WS.sort = i; wsDraw(); return; }
+    const ck = q('[data-wschk]'); if (ck) { const k = +ck.dataset.wschk; ck.checked ? WS.checked.add(k) : WS.checked.delete(k); wsDraw(); return; }
+    const all = q('[data-wsall]'); if (all) { const L = wsVisible(); if (all.checked) L.forEach(it => WS.checked.add(it.key)); else WS.checked.clear(); wsDraw(); return; }
+    const bk = q('[data-wsbulk]'); if (bk) { bk.disabled = true; await wsBulk(bk.dataset.wsbulk); return; }
+    const rs = q('[data-wsres]'); if (rs) {
+      WS.note = document.querySelector('#ws [data-wsnote]')?.value || '';
+      WS.res = WS.res === rs.dataset.wsres ? '' : rs.dataset.wsres; const r = WS.res;
+      if (/לא ענה|הודעה/.test(r)) WS.next = addDays(today(), 2); else if (/לחזור/.test(r)) WS.next = addDays(today(), 7); else if (/תרם|לא מעוניין|שגוי|התחייב/.test(r)) WS.next = '';
+      wsDraw(); return; }
+    const nx = q('[data-wsnext]'); if (nx) { WS.note = document.querySelector('#ws [data-wsnote]')?.value || ''; WS.next = nx.dataset.wsnext; wsDraw(); return; }
+    const mv = q('[data-wsmove]'); if (mv) { wsMove(+mv.dataset.wsmove); return; }
+    if (q('[data-wssave]')) { const b = q('[data-wssave]'); b.disabled = true; await wsSaveCall(); return; }
+    const it = WS.items.find(x => x.key === WS.sel);
+    if (q('[data-wsdon]') && it) { donationForm({donor_id: it.d.id}); return; }
+    if (q('[data-wsfail]') && it) { await resolveFailed(it.r); wsDraw(); return; }
+    if (q('[data-wscommit]') && it) { commitmentForm(it.r); return; }
+    const ab = q('[data-alf]'); if (ab) { await alfAct(ab); setTimeout(wsDraw, 50); return; }
+    if (q('a[href^="#donor/"]')) { closeWorkspace(); return; }
+    const row = q('[data-wsrow]'); if (row && !q('input,a,button')) { const k = +row.dataset.wsrow; if (k !== WS.sel) { WS.sel = k; WS.res = ''; WS.note = ''; WS.next = ''; wsDraw(); } }
+  } catch (ex) { toast('שגיאה: ' + ex.message, true); wsDraw(); }
+});
+document.addEventListener('input', e => { if (!WS) return; if (e.target.matches('#ws [data-wsq]')) { WS.q = e.target.value; const pos = e.target.selectionStart; wsDraw(); const n = document.querySelector('#ws [data-wsq]'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('change', e => { if (!WS) return; if (e.target.matches('#ws [data-wscity]')) { WS.city = e.target.value; wsDraw(); } if (e.target.matches('#ws [data-wsst]')) { WS.st = e.target.value; wsDraw(); } });
+document.addEventListener('keydown', e => {
+  if (!WS || document.querySelector('.modal')) return;
+  if (e.key === 'Escape') { closeWorkspace(); return; }
+  if (e.target.matches('input,textarea,select')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); const L = wsVisible(), i = L.findIndex(it => it.key === WS.sel); if (L[i + 1]) { WS.sel = L[i + 1].key; WS.res = ''; WS.note = ''; WS.next = ''; wsDraw(); } }
+  if (e.key === 'ArrowUp') { e.preventDefault(); const L = wsVisible(), i = L.findIndex(it => it.key === WS.sel); if (i > 0) { WS.sel = L[i - 1].key; WS.res = ''; WS.note = ''; WS.next = ''; wsDraw(); } }
+});
+window.addEventListener('hashchange', () => { if (WS) closeWorkspace(); });
 
 
 /* =========================================================
