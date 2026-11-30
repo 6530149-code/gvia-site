@@ -718,6 +718,7 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .nt-done-h{font-size:12px;color:#8a8077;border-top:1px solid rgba(0,0,0,.08);padding-top:4px;margin-top:2px}
 .nt-foot{display:flex;justify-content:space-between;align-items:center;opacity:.55}
 .nt-card:hover .nt-foot{opacity:1}
+.nt-del:hover{color:#b42318}
 .nt-b{background:none;border:0;cursor:pointer;color:var(--accent);font:inherit;font-size:12.5px;padding:2px 6px}
 .nt-fab{position:fixed;left:22px;bottom:78px;z-index:60;width:54px;height:54px;border-radius:50%;border:0;background:#c9a227;color:#3a2a00;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .nt-fab:hover{transform:scale(1.05)}
@@ -5620,7 +5621,7 @@ function noteCardHtml(n) {
     ${n.body ? `<div class="nt-body">${esc(n.body)}</div>` : ''}
     ${items.length ? `<div class="nt-items">${open.map(it).join('')}${done.length ? `<div class="nt-done-h">${done.length} סומנו</div>${done.map(it).join('')}` : ''}</div>` : ''}
     <div class="nt-foot"><small class="muted">${fdate(String(n.updated_at || '').slice(0, 10))}</small>
-      <span><button class="nt-b" data-ntedit="${n.id}">עריכה</button><button class="nt-b" data-ntarch="${n.id}">${n.archived ? 'החזרה' : 'לארכיון'}</button></span></div></div>`;
+      <span><button class="nt-b" data-ntedit="${n.id}">עריכה</button><button class="nt-b" data-ntarch="${n.id}">${n.archived ? 'החזרה' : 'לארכיון'}</button><button class="nt-b nt-del" data-ntdel="${n.id}" title="מחיקה לצמיתות">🗑 מחיקה</button></span></div></div>`;
 }
 // עורך הערה: כותרת, טקסט, ושורות לסימון (כל שורה שמתחילה ב-"-" או "[]" הופכת לעיגול לסימון)
 function noteEditor(n = {}, after) {
@@ -5644,6 +5645,9 @@ async function notesClick(e, redraw) {
     const items = (n.items || []).map((x, j) => j === +i ? {...x, done: ck.checked} : x); await saveNote(n, {items}); redraw && redraw(); return true; }
   const pin = e.target.closest('[data-ntpin]'); if (pin) { const n = S.notes.find(x => String(x.id) === pin.dataset.ntpin); await saveNote(n, {pinned: !n.pinned}); redraw && redraw(); return true; }
   const ar = e.target.closest('[data-ntarch]'); if (ar) { const n = S.notes.find(x => String(x.id) === ar.dataset.ntarch); await saveNote(n, {archived: !n.archived}); redraw && redraw(); return true; }
+  const dl = e.target.closest('[data-ntdel]'); if (dl) { const n = S.notes.find(x => String(x.id) === dl.dataset.ntdel); if (!n) return true;
+    if (!confirm('למחוק את ההערה לצמיתות? (אם רק רוצים להעלים אותה – "לארכיון")')) return true;
+    await api.remove('notes', n.id); applyRows('notes', [n], true); toast('ההערה נמחקה'); redraw && redraw(); return true; }
   const ed = e.target.closest('[data-ntedit]'); if (ed) { noteEditor(S.notes.find(x => String(x.id) === ed.dataset.ntedit), redraw); return true; }
   return false;
 }
