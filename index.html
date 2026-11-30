@@ -719,6 +719,16 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .nt-foot{display:flex;justify-content:space-between;align-items:center;opacity:.55}
 .nt-card:hover .nt-foot{opacity:1}
 .nt-del:hover{color:#b42318}
+.dt-side{display:none}
+.card.dt-full{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;display:flex;flex-direction:column;padding:8px 14px;padding-inline-end:418px;background:var(--page);box-shadow:none;border:0}
+.card.dt-full>.tbl-wrap{flex:1;min-height:0;max-height:none!important;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.card.dt-full>.tbl-tools{border-bottom:0;padding:6px 2px}
+.card.dt-full>.dt-side{display:flex;flex-direction:column;gap:10px;position:absolute;top:10px;bottom:10px;inset-inline-end:14px;width:390px;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-sizing:border-box}
+.card.dt-full tbody tr{cursor:pointer}.card.dt-full tr.sel td{background:var(--accent-soft)!important}
+.dt-side .ws-res,.dt-side .ws-next{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.dt-side .chip{border:1px solid var(--border-2);background:var(--surface);border-radius:99px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}.dt-side .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dt-side summary{cursor:pointer}
+@media (max-width:900px){.card.dt-full{padding-inline-end:14px}.card.dt-full>.dt-side{position:static;width:auto;max-height:45vh;order:9}}
 .ws{position:fixed;inset:0;z-index:40;background:var(--page);display:flex;flex-direction:column;padding:12px 16px;gap:10px}
 .ws[hidden]{display:none}
 body.ws-open{overflow:hidden}
@@ -876,6 +886,7 @@ function DataTable(el, opt) {
   const size = opt.pageSize || 50;
   const cols = opt.cols;
   const val = (r, c) => c.get ? c.get(r) : r[c.k];
+  const rowKey = (r, i) => r && r.id != null ? 'i' + r.id : 'x' + i;
   const filters = (opt.filters || []).map(f => typeof f === 'string' ? {k: f, label: cols.find(c => c.k === f)?.label || f} : f);
   el.innerHTML = `<div class="card">
     ${opt.title ? `<div class="hd"><h3>${esc(opt.title)}</h3>${opt.hint ? `<span class="hint">${esc(opt.hint)}</span>` : ''}</div>` : ''}
@@ -884,10 +895,11 @@ function DataTable(el, opt) {
       ${filters.map((f, i) => f.typed ? `<input class="input ftyped" data-f="${i}" list="dlf-${TKEY}-${i}" placeholder="${esc(f.label)}: הכל – הקלד" aria-label="${esc(f.label)}" autocomplete="off"><datalist id="dlf-${TKEY}-${i}"></datalist>` : `<select data-f="${i}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: הכל</option></select>`).join('')}
       <button class="btn sm rst hidden" data-rst title="ניקוי החיפוש וכל הסינונים בטבלה">✕ איפוס סינון</button>
       <span class="count"></span>
+      <button class="btn sm" data-full title="טבלה על כל המסך + חלונית צד לעבודה ברצף">⤢ מסך מלא</button>
       <button class="btn sm" data-x>ייצוא לאקסל</button>
     </div>
     <div class="tbl-wrap"><table class="dt"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-    <div class="pager"></div></div>`;
+    <div class="pager"></div><aside class="dt-side"></aside></div>`;
   const rst = $('[data-rst]', el), q = $('input', el), thead = $('thead', el), tbody = $('tbody', el), tfoot = $('tfoot', el), pager = $('.pager', el), count = $('.count', el);
   let rows = opt.rows, view = rows;
   q.value = st.q;
@@ -924,7 +936,7 @@ function DataTable(el, opt) {
   function render() {
     thead.innerHTML = '<tr>' + cols.map(c => `<th data-k="${c.k}" class="${['money','num'].includes(c.t) ? 'n' : ''}">${esc(c.label)}<span class="ar">${st.sort === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr>';
     const pageRows = view.slice(0, st.shown);
-    tbody.innerHTML = pageRows.length ? pageRows.map((r, i) => `<tr data-i="${i}" class="${opt.onRow ? 'click' : ''}${opt.rowClass ? ' ' + (opt.rowClass(r) || '') : ''}">` + cols.map(c => `<td class="${['money','num'].includes(c.t) ? 'n' : ''}${c.wrap ? ' wrap' : ''}">${cell(r, c)}</td>`).join('') + '</tr>').join('')
+    tbody.innerHTML = pageRows.length ? pageRows.map((r, i) => `<tr data-i="${i}" class="${opt.onRow || st.full ? 'click' : ''}${st.full && rowKey(r, i) === st.selKey ? ' sel' : ''}${opt.rowClass ? ' ' + (opt.rowClass(r) || '') : ''}">` + cols.map(c => `<td class="${['money','num'].includes(c.t) ? 'n' : ''}${c.wrap ? ' wrap' : ''}">${cell(r, c)}</td>`).join('') + '</tr>').join('')
       : `<tr><td colspan="${cols.length}"><div class="empty">לא נמצאו רשומות</div></td></tr>`;
     const hasSum = cols.some(c => c.t === 'money' && c.sum !== false);
     tfoot.innerHTML = hasSum && view.length ? '<tr>' + cols.map((c, i) => `<td class="${c.t === 'money' ? 'n' : ''}">${i === 0 ? 'סה״כ' : c.t === 'money' && c.sum !== false ? money(Math.round(sum(view, r => val(r, c)) * 100) / 100) : ''}</td>`).join('') + '</tr>' : '';
@@ -943,10 +955,87 @@ function DataTable(el, opt) {
   wrap.addEventListener('scroll', () => { if (wrap.scrollTop + wrap.clientHeight > wrap.scrollHeight - 400) more(); }, {passive: true});
   const onWin = () => { if (!el.isConnected) return removeEventListener('scroll', onWin); const r = el.getBoundingClientRect(); if (r.bottom < innerHeight + 400 && r.bottom > 0) more(); };
   addEventListener('scroll', onWin, {passive: true});
-  if (opt.onRow) tbody.addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr && !e.target.closest('a')) opt.onRow(view[+tr.dataset.i]); });
+  tbody.addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; if (st.full && e.target.closest('a[href^="#donor/"]')) e.preventDefault(); else if (e.target.closest('a,button,input,select')) return; const r = view[+tr.dataset.i];
+    if (st.full) { st.selKey = rowKey(r, +tr.dataset.i); st.fres = ''; st.fnext = ''; st.fnote = ''; tbody.querySelectorAll('tr.sel').forEach(x => x.classList.remove('sel')); tr.classList.add('sel'); drawSide(); return; }
+    if (opt.onRow) opt.onRow(r); });
+  /* ---- מסך עבודה מלא: טבלה רחבה + חלונית צד (בכל טבלה באתר) ---- */
+  const card = el.firstElementChild, side = $('.dt-side', el), fullBtn = $('[data-full]', el);
+  const donorOf = r => { if (!r) return null; if (r.donor_id) return D.donors.get(+r.donor_id) || null; const d = r.id != null ? D.donors.get(+r.id) : null; return d && (d === r || opt.donorRows || (r.n || r.name) === d.n) ? d : null; };
+  const selIdx = () => view.findIndex((r, i) => rowKey(r, i) === st.selKey);
+  function setFull(on) {
+    st.full = on; card.classList.toggle('dt-full', on); document.body.classList.toggle('ws-open', on);
+    fullBtn.textContent = on ? '✕ סגירת מסך מלא' : '⤢ מסך מלא';
+    if (on) { FULL_DT = {close: () => setFull(false), move}; if (selIdx() < 0 && view[0]) st.selKey = rowKey(view[0], 0); }
+    else { FULL_DT = null; side.innerHTML = ''; st.selKey = null; }
+    render(); drawSide();
+  }
+  function move(step) {
+    const i = selIdx(), j = Math.max(0, Math.min(view.length - 1, i + step)); if (!view[j]) return;
+    if (j >= st.shown) { st.shown = j + CHUNK; }
+    st.selKey = rowKey(view[j], j); st.fres = ''; st.fnext = ''; st.fnote = '';
+    render(); drawSide();
+    const tr = tbody.querySelector('tr.sel'); if (tr) tr.scrollIntoView({block: 'nearest'});
+  }
+  function drawSide() {
+    if (!st.full) return;
+    const r = view[selIdx()];
+    if (!r) { side.innerHTML = '<div class="empty">בוחרים שורה ברשימה</div>'; return; }
+    const d = donorOf(r), own = d && d === r;
+    const fields = cols.map(c => { let h; try { h = cell(r, c); } catch { h = ''; } return h !== '' && h != null ? `<div><small>${esc(c.label)}</small>${h}</div>` : ''; }).join('');
+    const nav = `<div class="ws-nav"><button class="btn" data-fsmove="-1">→ הקודם</button>${opt.onRow && !own ? '<button class="btn" data-fsopen>✏ פתיחה / עריכה</button>' : ''}${d ? `<a class="btn" href="#donor/${d.id}">כרטיס מלא</a><button class="btn" data-fsdon>₪ תרומה</button>` : ''}<button class="btn primary" data-fsnext>${st.fres ? 'שמור והבא ←' : 'הבא ←'}</button></div>`;
+    if (!d) { side.innerHTML = `<div class="ws-h"><h3>פרטי השורה</h3><small class="muted">${selIdx() + 1} מתוך ${nf0.format(view.length)}</small></div><div class="ws-facts">${fields}</div>${nav}`; return; }
+    const y0 = D.years[0], calls = (D.callsByDonor.get(d.id) || []).slice(0, 5), f = (l, v) => v ? `<div><small>${esc(l)}</small>${v}</div>` : '';
+    const phones = [d.phone, d.phone2, ...(d.extra?.more_phones || [])].filter(Boolean);
+    const quick = [['ללא', ''], ['מחר', addDays(today(), 1)], ['3 ימים', addDays(today(), 3)], ['שבוע', addDays(today(), 7)], ['חודש', addDays(today(), 30)]];
+    side.innerHTML = `<div class="ws-h"><h3>${esc([d.title, d.n].filter(Boolean).join(' '))}</h3><small class="muted">מס׳ ${d.id}${d.city ? ' · ' + esc(d.city) : ''}${d.address ? ' · ' + esc(d.address) : ''} · שורה ${selIdx() + 1} מתוך ${nf0.format(view.length)}</small></div>
+      <div class="ws-facts">
+        ${f('טלפון', phones.map(p => `<a href="tel:${esc(p.replace(/[^\d+]/g, ''))}" dir="ltr">${esc(p)}</a>`).join('<br>'))}
+        ${f('הוראת קבע', d.rec ? money(d.recAmt) + ' לחודש' + (d.recLast ? ` · אחרון ${fdate(d.recLast)}` : '') : '')}
+        ${f(`תרומות ${y0}`, money(d.byYear?.[y0] || 0))}${f(`תרומות ${y0 - 1}`, d.byYear?.[y0 - 1] ? money(d.byYear[y0 - 1]) : '')}
+        ${f('תרומה אחרונה', d.last ? `${fdate(d.last)} · ${money(d.lastAmt)}` : '')}${f('שם האב', esc(d.father || ''))}
+        ${f('שם האשה', esc(d.extra?.wife || ''))}${f('שכונה', esc(d.extra?.hood || ''))}
+      </div>
+      ${own ? '' : `<details class="ws-box"><summary><b>פרטי השורה</b></summary><div class="ws-facts" style="margin-top:6px">${fields}</div></details>`}
+      <div class="ws-call"><b>תיעוד שיחה</b>
+        <div class="ws-res">${RESULTS.map(x => `<button type="button" class="chip${st.fres === x ? ' on' : ''}" data-fsres="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+        <textarea data-fsnote placeholder="סיכום השיחה (לא חובה)">${esc(st.fnote || '')}</textarea>
+        <div class="ws-next"><small>להתקשר שוב:</small>${quick.map(([l, v]) => `<button type="button" class="chip${(st.fnext || '') === v ? ' on' : ''}" data-fsday="${v}">${l}</button>`).join('')}${st.fnext ? `<small>${fdate(st.fnext)}</small>` : ''}</div>
+      </div>${nav}
+      <div class="ws-log"><b>שיחות קודמות</b>${calls.map(c => `<p><small>${fdate(atDay(c.at))}</small> · ${esc(c.result || '')}${c.notes ? ' – ' + esc(c.notes) : ''}${c.next_date && !c.done ? ` <small class="muted">(לחזור ${fdate(c.next_date)})</small>` : ''}</p>`).join('') || '<p class="muted">אין שיחות קודמות</p>'}</div>`;
+  }
+  side.addEventListener('input', e => { if (e.target.matches('[data-fsnote]')) st.fnote = e.target.value; });
+  side.addEventListener('click', async e => {
+    const t = e.target, q = s => t.closest(s), r = view[selIdx()], d = donorOf(r);
+    try {
+      const rs = q('[data-fsres]'); if (rs) { st.fres = st.fres === rs.dataset.fsres ? '' : rs.dataset.fsres; const x = st.fres;
+        if (/לא ענה|הודעה/.test(x)) st.fnext = addDays(today(), 2); else if (/לחזור/.test(x)) st.fnext = addDays(today(), 7); else if (/תרם|לא מעוניין|שגוי|התחייב/.test(x)) st.fnext = '';
+        drawSide(); return; }
+      const dy = q('[data-fsday]'); if (dy) { st.fnext = dy.dataset.fsday; drawSide(); return; }
+      const mv = q('[data-fsmove]'); if (mv) { move(+mv.dataset.fsmove); return; }
+      if (q('[data-fsopen]') && r) { opt.onRow(r); return; }
+      if (q('[data-fsdon]') && d) { donationForm({donor_id: d.id}); return; }
+      if (q('[data-fsnext]')) {
+        const res = st.fres;
+        if (res && d) {
+          q('[data-fsnext]').disabled = true;
+          await api.insert('calls', [{donor_id: d.id, result: res, notes: (st.fnote || '').trim() || null, next_date: st.fnext || null}]);
+          const i = selIdx(); if (view[i + 1]) st.selKey = rowKey(view[i + 1], i + 1);
+          st.fres = ''; st.fnext = ''; st.fnote = '';
+          toast('השיחה נשמרה ✓'); await reload('calls');
+          if (/התחייב/.test(res)) commitmentForm({donor_id: d.id}); else if (/תרם/.test(res)) donationForm({donor_id: d.id});
+          if (el.isConnected) { render(); drawSide(); }
+          return;
+        }
+        move(1); return;
+      }
+    } catch (ex) { toast('שגיאה: ' + ex.message, true); drawSide(); }
+  });
+  fullBtn.addEventListener('click', () => setFull(!st.full));
+
   $('[data-x]', el).addEventListener('click', () => exportXlsx(opt.exportName || opt.title || 'נתונים', cols.map(c => c.label), view.map(r => cols.map(c => { const v = c.xv ? c.xv(r) : val(r, c); return c.t === 'date' ? fdate(v) : v; }))));
   fillFilters(); apply();
-  return {setRows(r) { rows = r; fillFilters(); apply(); }};
+  if (st.full) setFull(true);
+  return {setRows(r) { rows = r; fillFilters(); apply(); if (st.full) drawSide(); }};
 }
 
 /* =========================================================
@@ -5779,6 +5868,17 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp') { e.preventDefault(); const L = wsVisible(), i = L.findIndex(it => it.key === WS.sel); if (i > 0) { WS.sel = L[i - 1].key; WS.res = ''; WS.note = ''; WS.next = ''; wsDraw(); } }
 });
 window.addEventListener('hashchange', () => { if (WS) closeWorkspace(); });
+
+/* מסך מלא של טבלה – Esc לסגירה, חצים למעבר בין שורות; מעבר לדף אחר סוגר */
+let FULL_DT = null;
+document.addEventListener('keydown', e => {
+  if (!FULL_DT || WS || document.querySelector('.modal')) return;
+  if (e.key === 'Escape') { FULL_DT.close(); return; }
+  if (e.target.matches('input,textarea,select')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); FULL_DT.move(1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); FULL_DT.move(-1); }
+});
+window.addEventListener('hashchange', () => { for (const k in TSTATE) if (TSTATE[k]) TSTATE[k].full = false; FULL_DT = null; if (!WS) document.body.classList.remove('ws-open'); });
 
 
 /* =========================================================
