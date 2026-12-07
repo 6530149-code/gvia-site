@@ -562,7 +562,7 @@ table.dt tr.crow.done td { background: color-mix(in srgb, #18a074 10%, var(--sur
 .cal-e{font-size:12px;padding:2px 6px;border-radius:7px;background:var(--accent-soft);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
 .cal-e.bd{background:color-mix(in srgb,#2a78d6 12%,var(--surface))}
 @media (max-width:640px){.cal-d{min-height:60px}.cal-e{font-size:10.5px}}
-.tbl-tools .ftyped{width:200px}
+.tbl-tools .ftyped{width:175px}
 /* רשימת עבודה */
 .wl-card{padding:16px 18px}
 .wl-row{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;margin-bottom:12px}
@@ -720,6 +720,12 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .nt-card:hover .nt-foot{opacity:1}
 .nt-del:hover{color:#b42318}
 .dt-side{display:none}
+.modal .box.mv-box,.modal .box.bk-box{width:min(1150px,96vw);max-width:96vw;max-height:92vh;overflow:auto}
+.mv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mv-head h3{margin:0}
+.bk-wrap{overflow:auto;max-height:60vh;border:1px solid var(--border-2);border-radius:8px}
+.bk-t{border-collapse:collapse;width:100%}.bk-t th{position:sticky;top:0;background:var(--surface-2);font-size:12px;padding:6px;border:1px solid var(--border);z-index:1}
+.bk-t td{border:1px solid var(--border);padding:0}.bk-t td.bk-n{width:34px;text-align:center;color:var(--muted);font-size:12px;background:var(--surface-2)}
+.bk-t input{width:100%;box-sizing:border-box;border:0;padding:6px 7px;font:inherit;background:transparent;color:var(--ink)}.bk-t input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
 .btn[data-full],.btn[data-ws]{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}
 .btn[data-full]:hover,.btn[data-ws]:hover{background:#a51d1d;border-color:#a51d1d;color:#fff}
 .card.dt-full{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;display:flex;flex-direction:column;padding:8px 14px;padding-inline-end:418px;background:var(--page);box-shadow:none;border:0}
@@ -838,6 +844,7 @@ aside.side .brand img{width:50px!important;height:44px!important}
           <hr>
           <button data-add="cashIn">⬇ הכנסת מזומן</button>
           <button data-add="cashOut">⬆ הוצאת מזומן</button>
+          <button data-add="cashBulk">📋 הזנה מרובה – כמה הוצאות/הכנסות ביחד</button>
           <button data-add="invoice">🧾 חשבונית / דרישת תשלום</button>
           <button data-add="invoiceFile">📤 העלאת חשבוניות מקובץ (PDF)</button>
         </div>
@@ -889,7 +896,7 @@ function DataTable(el, opt) {
   const cols = opt.cols;
   const val = (r, c) => c.get ? c.get(r) : r[c.k];
   const rowKey = (r, i) => r && r.id != null ? 'i' + r.id : 'x' + i;
-  const filters = (opt.filters || []).map(f => typeof f === 'string' ? {k: f, label: cols.find(c => c.k === f)?.label || f} : f);
+  const filters = (opt.filters || []).map(f => typeof f === 'string' ? {k: f, label: cols.find(c => c.k === f)?.label || f} : f).map(f => ({typed: true, ...f}));
   el.innerHTML = `<div class="card">
     ${opt.title ? `<div class="hd"><h3>${esc(opt.title)}</h3>${opt.hint ? `<span class="hint">${esc(opt.hint)}</span>` : ''}</div>` : ''}
     <div class="tbl-tools">
@@ -909,6 +916,7 @@ function DataTable(el, opt) {
   const fillFilters = () => filters.forEach((f, i) => {
     const s = f.typed ? el.querySelector(`datalist[id="dlf-${TKEY}-${i}"]`) : el.querySelector(`select[data-f="${i}"]`);
     const vals = f.values || uniq(rows.map(r => f.get ? f.get(r) : r[f.k])).sort((a, b) => typeof a === 'number' ? b - a : String(a).localeCompare(String(b), 'he'));
+    f._vals = new Set(vals.map(String));
     s.innerHTML = (f.typed ? '' : `<option value="">${esc(f.label)}: הכל</option>`) + vals.map(v => `<option>${esc(v)}</option>`).join('');
     if (st.f[i]) (f.typed ? el.querySelector(`input[data-f="${i}"]`) : s).value = st.f[i];
   });
@@ -916,7 +924,7 @@ function DataTable(el, opt) {
   function apply() {
     const qt = smartTokens(st.q);
     view = rows.filter(r => {
-      for (const [i, v] of Object.entries(st.f)) { if (!v) continue; const f = filters[i]; const rv = f.get ? f.get(r) : r[f.k]; if (f.typed ? !norm(String(rv ?? '')).includes(norm(v)) : String(rv ?? '') !== v) return false; }
+      for (const [i, v] of Object.entries(st.f)) { if (!v) continue; const f = filters[i]; const rv = f.get ? f.get(r) : r[f.k]; if (f.typed ? (f._vals && f._vals.has(v) ? String(rv ?? '') !== v : !norm(String(rv ?? '')).includes(norm(v))) : String(rv ?? '') !== v) return false; }
       if (!qt.length) return true;
       return smartScore(qt, searchKeys.map(c => c.text ? c.text(r) : val(r, c)).join(' ')) > 0;
     });
@@ -2443,7 +2451,7 @@ function bankForm(x) {
     onSubmit: async v => { const r = await api.update('bank', x.id, v); applyRows('bank', r); },
   });
 }
-const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
+const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), cashBulk: () => bulkCashForm('out'), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
 const resolveFailed = async f => { const r = await api.update('failed_charges', f.id, {resolved: true, resolved_at: new Date().toISOString()}); applyRows('failed_charges', r); toast('סומן כטופל ✓'); };
 const markPaid = async i => { const r = await api.update('invoices', i.id, {status: 'שולם', paid_date: today()}); applyRows('invoices', r); toast('סומן כשולם ✓'); };
 
@@ -3271,7 +3279,7 @@ routes.campaigns = v => {
       ${kpi('אנשים · ימי עבודה', `${nf0.format(cur.donors)} · ${nf0.format(cur.days)}`, `${fdate(cur.from)} – ${fdate(cur.to)}`)}
     </div>`;
   $('#cKpi [data-cedit]')?.addEventListener('click', e => { e.preventDefault(); campaignForm(cur); });
-  DataTable($('#cT'), {id: 'camps', title: 'כל המגביות', rows, sort: 'from', exportName: 'ביצועי מגביות', onRow: campaignForm,
+  DataTable($('#cT'), {id: 'camps', title: 'כל המגביות', hint: 'לחיצה על מגבית – פירוט ההכנסות וההוצאות בתקופה שלה', rows, sort: 'from', exportName: 'ביצועי מגביות', onRow: campaignDialog,
     filters: [{k: 'yr', label: 'שנה', get: r => (r.from || '').slice(0, 4)}],
     cols: [{k: 'name', label: 'מגבית', html: r => esc(r.name) + (r.active ? ' ' + pill('פעילה', 'ok') : '')}, {k: 'from', label: 'מתאריך', t: 'date'}, {k: 'to', label: 'עד תאריך', t: 'date'},
       {k: 'target_year', label: 'יעד', t: 'money'}, {k: 'target_month', label: 'יעד חודשי', t: 'money'}, {k: 'open', label: 'התחייבות', t: 'money'}, {k: 'paid', label: 'שולם', t: 'money'},
@@ -3392,7 +3400,7 @@ let finTab = 'summary';
 routes.finance = (v, tab) => {
   v.onclick = null;
   finTab = tab || finTab;
-  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
+  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('cashBulk', '📋 הזנה מרובה (כמו אקסל)')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
     <div class="subtabs" id="fTabs">
       <button data-t="summary">סיכום</button><button data-t="bank">תנועות בנק<span class="c"> ${D.bank.length}</span></button>
       <button data-t="cin">הכנסות מזומן<span class="c"> ${D.cashIn.length}</span></button><button data-t="cout">הוצאות מזומן<span class="c"> ${D.cashOut.length}</span></button>
@@ -3428,7 +3436,7 @@ routes.finance = (v, tab) => {
       const add = (a, k, val) => { a = a || 'לא משויך'; if (!acts.has(a)) acts.set(a, {act: a, bin: 0, bout: 0, cin: 0, cout: 0, inv: 0}); acts.get(a)[k] += +val || 0; };
       D.bank.forEach(b => add(b.activity, b.amount > 0 ? 'bin' : 'bout', Math.abs(b.amount)));
       D.cashIn.forEach(x => add(x.activity, 'cin', cnt(x))); D.cashOut.forEach(x => add(x.activity, 'cout', x.amount)); D.invoices.filter(x => !invExcluded(x)).forEach(x => add(x.activity, 'inv', x.amount));
-      DataTable($('#fAct'), {id: 'fact', rows: [...acts.values()].map(a => Object.assign(a, {net: a.bin + a.cin - a.bout - a.cout})), sort: 'bin', title: 'סיכום לפי פעילות', exportName: 'סיכום לפי פעילות', pageSize: 100, cols: [
+      DataTable($('#fAct'), {id: 'fact', rows: [...acts.values()].map(a => Object.assign(a, {net: a.bin + a.cin - a.bout - a.cout})), sort: 'bin', title: 'סיכום לפי פעילות', hint: 'לחיצה על פעילות – כל ההכנסות וההוצאות שלה', onRow: a => movesDialog('פעילות – ' + a.act, 'כל התנועות בבנק ובמזומן', movesRows(x => (x.activity || 'לא משויך') === a.act)), exportName: 'סיכום לפי פעילות', pageSize: 100, cols: [
         {k: 'act', label: 'פעילות'}, {k: 'bin', label: 'בנק – זכות', t: 'money'}, {k: 'bout', label: 'בנק – חובה', t: 'money'}, {k: 'cin', label: 'מזומן – הכנסה', t: 'money'}, {k: 'cout', label: 'מזומן – הוצאה', t: 'money'}, {k: 'net', label: 'נטו', t: 'money'}, {k: 'inv', label: 'חשבוניות', t: 'money'}]});
     },
     bank: () => DataTable(body, {id: 'bank', rows: D.bank, sort: 'd', exportName: 'תנועות בנק', onRow: bankForm, hint: 'לחיצה על שורה לשיוך פעילות', filters: [{k: 'activity', label: 'פעילות'}, {k: 'channel', label: 'ערוץ'}, {k: 'ym', label: 'חודש', get: r => r.d.slice(0, 7)}], cols: [
@@ -5884,6 +5892,96 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp') { e.preventDefault(); const L = wsVisible(), i = L.findIndex(it => it.key === WS.sel); if (i > 0) { WS.sel = L[i - 1].key; WS.res = ''; WS.note = ''; WS.next = ''; wsDraw(); } }
 });
 window.addEventListener('hashchange', () => { if (WS) closeWorkspace(); });
+
+/* =========================================================
+   פירוט תנועות – הכנסות והוצאות של פעילות / בתקופה של מגבית
+   ========================================================= */
+function movesRows(pred) {
+  const R = [];
+  for (const b of D.bank) if (pred(b)) R.push({d: b.d, src: 'בנק', desc: b.description || b.name || '', amount: +b.amount || 0, activity: b.activity || '', _o: b, _t: 'bank'});
+  for (const x of D.cashIn) if (pred(x)) R.push({d: x.d, src: 'מזומן', desc: x.name || x.detail || '', amount: Math.abs(+x.amount || 0), activity: x.activity || '', _o: x, _t: 'cin'});
+  for (const x of D.cashOut) if (pred(x)) R.push({d: x.d, src: 'מזומן', desc: x.name || x.detail || '', amount: -Math.abs(+x.amount || 0), activity: x.activity || '', _o: x, _t: 'cout'});
+  return R;
+}
+function movesDialog(title, sub, rows, extra = {}) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box mv-box"><div class="mv-head"><div><h3>${esc(title)}</h3>${sub ? `<small class="muted">${sub}</small>` : ''}</div><div class="row" style="margin:0">${extra.btn || ''}<button class="btn" data-mvclose>✕ סגירה</button></div></div>
+    <div class="grid kpis" data-mvk></div><div class="mt" data-mvt></div></div>`;
+  document.body.appendChild(m);
+  const inn = sum(rows.filter(r => r.amount > 0), r => r.amount), out = -sum(rows.filter(r => r.amount < 0), r => r.amount);
+  $('[data-mvk]', m).innerHTML = (extra.kpis || '') + kpi('הכנסות', money(inn), `${nf0.format(rows.filter(r => r.amount > 0).length)} תנועות`) + kpi('הוצאות', money(out), `${nf0.format(rows.filter(r => r.amount < 0).length)} תנועות`) + kpi('נטו', money(inn - out), 'הכנסות פחות הוצאות');
+  TSTATE.mv = null;
+  DataTable($('[data-mvt]', m), {id: 'mv', rows, sort: 'd', exportName: title, filters: [{k: 'kind', label: 'סוג', get: r => r.amount < 0 ? 'הוצאה' : 'הכנסה'}, {k: 'src', label: 'מקור'}, {k: 'activity', label: 'פעילות'}],
+    onRow: r => r._t === 'bank' ? bankForm(r._o) : r._o.virtual ? (r._t === 'cin' ? donationForm(r._o._don) : invoiceForm(r._o._inv)) : cashForm(r._t === 'cin' ? 'in' : 'out', r._o),
+    cols: [{k: 'd', label: 'תאריך', t: 'date'}, {k: 'src', label: 'מקור'}, {k: 'desc', label: 'תיאור', wrap: true}, {k: 'amount', label: 'סכום', t: 'money'}, {k: 'activity', label: 'פעילות'}]});
+  const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape' && document.querySelector('.modal:last-of-type') === m && !FULL_DT) close(); };
+  document.addEventListener('keydown', onKey);
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-mvclose]')) close(); else if (extra.onBtn && e.target.closest('[data-mvbtn]')) { close(); extra.onBtn(); } });
+}
+function campaignDialog(r) {
+  const from = r.from || r.d_from, to = r.to || r.d_to || today();
+  const rows = from ? movesRows(x => x.d && x.d >= from && x.d <= to) : [];
+  movesDialog('מגבית – ' + r.name, from ? `כל ההכנסות וההוצאות בתקופת המגבית: ${fdate(from)} – ${fdate(to)}. אפשר לסנן לפי פעילות.` : 'למגבית אין תאריכים – מגדירים ב"עריכת יעד ותאריכים"', rows,
+    {btn: '<button class="btn" data-mvbtn>✏ עריכת יעד ותאריכים</button>', onBtn: () => campaignForm(r), kpis: kpi('נאסף במגבית', money(r.paid), `${r.target_year ? Math.round((r.pct || 0) * 100) + '% מהיעד · ' : ''}התחייבות פתוחה ${money(r.open)}`)});
+}
+
+/* =========================================================
+   הזנה מרובה – טבלה כמו אקסל: הקלדה שורה אחרי שורה, או הדבקה מאקסל
+   ========================================================= */
+function bulkCashForm(kind = 'out') {
+  const COLS = [{k: 'd', l: 'תאריך', w: 120, t: 'date'}, {k: 'amount', l: 'סכום ₪', w: 100, t: 'num'}, {k: 'activity', l: 'פעילות', w: 170, list: 'bkAct'}, {k: 'name', l: kind === 'in' ? 'מאת' : 'שולם ל', w: 170}, {k: 'method', l: 'אופן תשלום', w: 120, list: 'bkMet'}, {k: 'detail', l: 'פירוט', w: 240}];
+  let n = 12;
+  const m = document.createElement('div'); m.className = 'modal';
+  const rowHtml = i => `<tr><td class="bk-n">${i + 1}</td>${COLS.map(c => `<td><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `type="date" value="${today()}"` : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}></td>`).join('')}</tr>`;
+  const acts = kind === 'out' ? ['פרטי', ...activities().filter(a => a !== 'פרטי')] : activities();
+  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>הזנה מרובה – ${kind === 'in' ? 'הכנסות' : 'הוצאות'} מזומן</h3><small class="muted">כמו באקסל: Enter / Tab למעבר, אפשר להעתיק כמה שורות מאקסל ולהדביק בתא הראשון. שורה בלי סכום לא נשמרת. פעילות "פרטי" נרשמת בלשונית "פרטי".</small></div>
+      <div class="row" style="margin:0"><select data-bkkind><option value="out"${kind === 'out' ? ' selected' : ''}>הוצאות</option><option value="in"${kind === 'in' ? ' selected' : ''}>הכנסות</option></select><button class="btn" data-mvclose>✕</button></div></div>
+    <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniqVals(S.cash, 'method').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
+    <div class="bk-wrap"><table class="bk-t"><thead><tr><th>#</th>${COLS.map(c => `<th style="min-width:${c.w}px">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
+    <div class="row sp mt"><div class="row" style="margin:0"><button class="btn" data-bkmore>+ עוד 10 שורות</button><span class="muted" data-bksum></span></div><div class="row" style="margin:0"><button class="btn primary" data-bksave>שמירת הכל</button></div></div></div>`;
+  document.body.appendChild(m);
+  const tb = $('tbody', m), cell = (r, c) => $(`input[data-r="${r}"][data-c="${c}"]`, m);
+  const num = s => +String(s || '').replace(/[₪,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
+  const toIso = s => { s = String(s || '').trim(); let x; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if ((x = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/))) return `${x[3].length === 2 ? '20' + x[3] : x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; return ''; };
+  const sumUp = () => { let c = 0, t = 0; for (let i = 0; i < n; i++) { const a = num(cell(i, 'amount').value); if (a) { c++; t += a; } } $('[data-bksum]', m).textContent = c ? `${c} שורות · ${money(t)}` : ''; };
+  const addRows = k => { tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); n += k; };
+  m.addEventListener('input', sumUp);
+  m.addEventListener('paste', e => {
+    const t = e.target.closest('input[data-r]'); if (!t) return;
+    const txt = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(txt)) return;
+    e.preventDefault();
+    const lines = txt.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1), r0 = +t.dataset.r, c0 = COLS.findIndex(c => c.k === t.dataset.c);
+    if (r0 + lines.length > n) addRows(r0 + lines.length - n + 2);
+    lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = COLS[c0 + j]; if (!c) return; const inp = cell(r0 + i, c.k); inp.value = c.t === 'date' ? (toIso(v) || inp.value) : c.t === 'num' ? String(num(v) || '') : v.trim(); }));
+    sumUp(); toast(`הודבקו ${lines.length} שורות`);
+  });
+  m.addEventListener('keydown', e => {
+    const t = e.target.closest('input[data-r]'); if (!t || e.key !== 'Enter') return;
+    e.preventDefault(); const r = +t.dataset.r + 1; if (r >= n) addRows(5); cell(r, t.dataset.c).focus();
+  });
+  const close = () => m.remove();
+  m.addEventListener('click', async e => {
+    if (e.target === m || e.target.closest('[data-mvclose]')) { if (!$('[data-bksum]', m).textContent || confirm('לסגור בלי לשמור?')) close(); return; }
+    if (e.target.closest('[data-bkmore]')) { addRows(10); return; }
+    const sv = e.target.closest('[data-bksave]'); if (!sv) return;
+    const k = $('[data-bkkind]', m).value, rows = [], prv = [];
+    for (let i = 0; i < n; i++) {
+      const g = c => cell(i, c).value.trim(), amount = num(g('amount')); if (!amount) continue;
+      const d = g('d') || today();
+      if (k === 'out' && g('activity') === 'פרטי') prv.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: g('name') || null, method: g('method') || 'מזומן', detail: g('detail') || null});
+      else rows.push({kind: k, d, amount, activity: g('activity') || null, name: g('name') || null, method: g('method') || null, detail: g('detail') || null});
+    }
+    if (!rows.length && !prv.length) { toast('אין שורות עם סכום', true); return; }
+    sv.disabled = true;
+    try {
+      if (rows.length) applyRowsQuiet('cash', await api.insert('cash', rows));
+      if (prv.length) applyRowsQuiet('private_ledger', await api.insert('private_ledger', prv));
+      close(); refresh(); toast(`נשמרו ${rows.length + prv.length} שורות ✓${prv.length ? ` (${prv.length} ב"פרטי")` : ''}`);
+    } catch (ex) { toast('שגיאה: ' + ex.message, true); sv.disabled = false; }
+  });
+  cell(0, 'amount').focus();
+}
 
 /* מסך מלא של טבלה – Esc לסגירה, חצים למעבר בין שורות; מעבר לדף אחר סוגר */
 let FULL_DT = null;
