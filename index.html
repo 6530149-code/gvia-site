@@ -1545,14 +1545,28 @@ function buildCashOut() {
   D.cashOut = [...real, ...virt].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
 }
 
+// תיאור הו"ק שנעצרה/הסתיימה לרשימות
+const hkStopTxt = d => d.hkKind && d.hkKind !== 'נעצרה' ? `הו״ק ${d.hkKind} (תשלום ${d.hkPay}) · ${money(d.hkAmt)} לחודש · חיוב אחרון ${fdate(d.hkLast)}` : `${money(d.recAmt)} לחודש · חיוב אחרון ${fdate(d.recLast)}`;
 function computeTodo() {
   const t = today(), ld = D.lastDate;
   const reminders = S.calls.filter(c => !c.done && c.next_date && c.next_date <= t).sort((a, b) => a.next_date.localeCompare(b.next_date));
   const upcoming = S.calls.filter(c => !c.done && c.next_date && c.next_date > t).sort((a, b) => a.next_date.localeCompare(b.next_date));
   const failed = S.failed_charges.filter(f => !f.resolved).sort((a, b) => (b.amount || 0) - (a.amount || 0));
   const recentCall = d => d.lastCall && daysBetween(atDay(d.lastCall.at), t) <= 7;
-  const stopped = D.donorList.filter(d => d.rec && d.recLast && daysBetween(d.recLast, ld) > 45 && daysBetween(d.recLast, ld) <= 400 && !d.reminder && !recentCall(d))
-    .map(d => Object.assign(d, {gap: Math.round(daysBetween(d.recLast, ld))})).sort((a, b) => b.recAmt - a.recAmt);
+  let stopped = D.donorList.filter(d => d.rec && d.recLast && daysBetween(d.recLast, ld) > 45 && daysBetween(d.recLast, ld) <= 400 && !d.reminder && !recentCall(d))
+    .map(d => Object.assign(d, {gap: Math.round(daysBetween(d.recLast, ld)), hkKind: 'נעצרה', hkAmt: null, hkLast: null, hkPay: ''}));
+  // הו"ק עם מספר תשלומים קבוע (למשל 12): הסתיימה (הגיע התשלום האחרון, עד 4 חודשים אחורה) או נעצרה באמצע – ולא תרם מאז
+  const fin = new Map();
+  for (const x of S.donations) { if (!x.donor_id || !x.d || !(+x.installments >= 2 && +x.installments < 999)) continue; const o = fin.get(x.donor_id); if (!o || x.d > o.d || (x.d === o.d && +x.installment_no > +o.installment_no)) fin.set(x.donor_id, x); }
+  const stopIds = new Set(stopped.map(d => d.id));
+  for (const [id, x] of fin) {
+    const d = D.donors.get(id); if (!d || stopIds.has(id) || d.reminder || recentCall(d)) continue;
+    if (d.rec && d.recLast && daysBetween(d.recLast, ld) <= 45) continue;
+    if (d.last && daysBetween(x.d, d.last) > 3) continue;
+    const gap = Math.round(daysBetween(x.d, ld)), ended = +x.installment_no >= +x.installments;
+    if (ended ? gap <= 120 : gap > 45 && gap <= 400) stopped.push(Object.assign(d, {gap, hkKind: ended ? 'הסתיימה' : 'נעצרה באמצע', hkAmt: +x.amount, hkLast: x.d, hkPay: `${x.installment_no || '?'}/${x.installments}`}));
+  }
+  stopped.sort((a, b) => (b.hkAmt ?? b.recAmt) - (a.hkAmt ?? a.recAmt));
   const OPEN = ['התחייבות', 'אשראי לטיפול', 'לטיפול בהמשך'];
   const follow = S.commitments.filter(c => OPEN.includes(c.state) && c.follow_up && c.follow_up <= t).sort((a, b) => a.follow_up.localeCompare(b.follow_up));
   const openCommits = S.commitments.filter(c => OPEN.includes(c.state));
@@ -5568,8 +5582,8 @@ routes.today = v => {
       row: x => `<div class="tr ev"><span><small><b>${x.when}</b> · ${esc(hLabel(x.iso))}</small>${itemHtml(x)}</span><span class="acts">${x.donors[0]?.d ? callBtn(x.donors[0].d.id) : ''}${x.t === 'ev' ? `<button class="btn sm" data-evdone="${x.e.id}">התקשרתי ✓</button>` : ''}</span></div>`},
     {k: 'fail', label: 'אשראי נכשל', n: T.failed.length, sub: T.failed.length ? money(sum(T.failed, f => f.amount)) : 'אין', crit: T.failed.length > 0, rows: T.failed, head: ['תורם', 'סיבה', 'טלפון'],
       row: f => `<div class="tr"><b>${donorLink(f.donor_id, f.name)}</b><span>${money(f.amount)} · ${esc(f.error || '')}${f.card_last4 ? ' · •••• ' + esc(f.card_last4) : ''}</span><span class="ph">${esc(f.phone || '')}</span><span class="acts">${callBtn(f.donor_id)}<button class="btn sm" data-failok="${f.id}">✓ טופל</button></span></div>`},
-    {k: 'stop', label: 'הו״ק נעצרו', n: T.stopped.length, sub: 'יותר מ-45 יום', rows: T.stopped, head: ['תורם', 'הוראת קבע', 'טלפון'],
-      row: d => `<div class="tr"><b>${donorLink(d.id)}</b><span>${money(d.recAmt)} לחודש · חיוב אחרון ${fdate(d.recLast)} (${d.gap} ימים)</span><span class="ph">${phone(d)}</span><span class="acts">${callBtn(d.id)}</span></div>`},
+    {k: 'stop', label: 'הו״ק נעצרו', n: T.stopped.length, sub: (() => { const e = T.stopped.filter(d => d.hkKind === 'הסתיימה').length, m = T.stopped.filter(d => d.hkKind === 'נעצרה באמצע').length; return e || m ? `כולל ${e} שהסתיימו · ${m} באמצע` : 'יותר מ-45 יום'; })(), rows: T.stopped, head: ['תורם', 'הוראת קבע', 'טלפון'],
+      row: d => `<div class="tr"><b>${donorLink(d.id)}</b><span>${hkStopTxt(d)} (${d.gap} ימים)</span><span class="ph">${phone(d)}</span><span class="acts">${callBtn(d.id)}</span></div>`},
     {k: 'fol', label: 'התחייבויות למעקב', n: T.follow.length, sub: 'הגיע מועד', rows: T.follow, head: ['תורם', 'התחייבות', ''],
       row: c => `<div class="tr"><b>${donorLink(c.donor_id, c.donor_name)}</b><span>${money(c.total)} · מעקב ${fdate(c.follow_up)} · ${esc(c.campaign || '')}</span><span></span><span class="acts">${callBtn(c.donor_id)}<button class="btn sm" data-commit="${c.id}">עדכון</button></span></div>`},
     {k: 'nd', label: 'נדרים לשיוך', n: nd.length, sub: 'תרומה בלי תורם', crit: nd.length > 0, rows: nd, head: ['שם בנדרים', 'פרטים', ''],
@@ -5688,7 +5702,7 @@ function wsCfg(k) {
   const M = {
     rem: {id: c => c.donor_id, cols: [C('תזכורת ל-', it => it.r.next_date, it => `<span class="${it.r.next_date < today() ? 'over' : ''}">${fdate(it.r.next_date)}</span>`), C('מה', it => [it.r.result, it.r.notes].filter(Boolean).join(' · '))]},
     fail: {id: f => f.donor_id, cols: [C('סכום', it => +it.r.amount || 0, it => money(it.r.amount)), C('סיבה', it => it.r.error || '')]},
-    stop: {id: d => d.id, cols: [C('ימים מאז חיוב', it => it.r.gap || 0), C('סכום חודשי', it => +it.r.recAmt || 0, it => money(it.r.recAmt)), C('חיוב אחרון', it => it.r.recLast || '', it => fdate(it.r.recLast))]},
+    stop: {id: d => d.id, cols: [C('סוג', it => it.r.hkKind || 'נעצרה', it => esc((it.r.hkKind || 'נעצרה') + (it.r.hkPay ? ' · ' + it.r.hkPay : ''))), C('ימים מאז חיוב', it => it.r.gap || 0), C('סכום חודשי', it => +(it.r.hkAmt ?? it.r.recAmt) || 0, it => money(it.r.hkAmt ?? it.r.recAmt)), C('חיוב אחרון', it => it.r.hkLast || it.r.recLast || '', it => fdate(it.r.hkLast || it.r.recLast))]},
     fol: {id: c => c.donor_id, cols: [C('סכום', it => +it.r.total || 0, it => money(it.r.total)), C('מעקב', it => it.r.follow_up || '', it => fdate(it.r.follow_up)), C('מגבית', it => it.r.campaign || '')]},
     lap: {id: d => d.id, cols: [C(`ב-${y0 - 1}`, it => +it.r.py || 0, it => money(it.r.py)), C('תרומה אחרונה', it => it.r.last || '', it => fdate(it.r.last))]},
     spec: {id: x => x.donors?.[0]?.d?.id, cols: [C('מתי', it => it.r.when), C('אירוע', it => [it.r.title, it.r.kind].filter(Boolean).join(' · '))]},
