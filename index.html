@@ -560,6 +560,11 @@ input.hx{width:100%;min-width:110px;box-sizing:border-box;border:2px solid #c628
 .xtra{position:relative}.xtra>summary{list-style:none;cursor:pointer}.xtra>summary::-webkit-details-marker{display:none}.xtra>summary.on{background:#c62828;color:#fff;border-color:#c62828}
 .xtra-box{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:10px;display:grid;gap:8px;min-width:220px}
 .xtra-box .ftyped,.xtra-box select{width:100%}
+.nl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 10px;font-size:13px}
+.nl-chip{display:inline-flex;align-items:center;gap:6px;background:#fbe9d0;border:1px solid #e0b770;color:#5a3d16;border-radius:999px;padding:3px 6px 3px 10px;font-weight:600}
+.nl-chip.txt{background:var(--surface-2);border-color:var(--border-2);font-weight:400;padding:3px 10px}
+.nl-chip button{border:0;background:transparent;color:#c62828;font-weight:700;cursor:pointer;padding:0 3px}
+:root[data-theme="dark"] .nl-chip{background:#3a2c18;color:var(--gold-2);border-color:#6b5426}
 .xfb{border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);border-radius:5px;font-size:11px;line-height:1;padding:3px 5px;margin-inline-start:6px;cursor:pointer;vertical-align:middle}
 .xfb:hover{border-color:var(--accent);color:var(--accent)}.xfb.on{background:#c62828;border-color:#c62828;color:#fff}
 .xf{position:fixed;z-index:80;width:270px;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:10px;display:grid;gap:8px;font-size:13px}
@@ -932,13 +937,14 @@ function DataTable(el, opt) {
   el.innerHTML = `<div class="card">
     ${opt.title ? `<div class="hd"><h3>${esc(opt.title)}</h3>${opt.hint ? `<span class="hint">${esc(opt.hint)}</span>` : ''}</div>` : ''}
     <div class="tbl-tools">
-      <input class="input grow" type="search" placeholder="חיפוש…" aria-label="חיפוש בטבלה">
+      <input class="input grow" type="search" placeholder="חיפוש… אפשר גם משפט, למשל: בני ברק מעל 1000 2026 בלי טלפון" aria-label="חיפוש בטבלה">
       ${xtra.length ? `<details class="xtra"${xtra.some(([, i]) => st.f[i]) ? ' open' : ''}><summary class="btn sm">⚙ סינון נוסף<span data-xtn></span></summary><div class="xtra-box">` : ''}${xtra.map(([f, i]) => f.typed ? `<input class="input ftyped" data-f="${i}" list="dlf-${TKEY}-${i}" placeholder="${esc(f.label)}: הכל – הקלד" aria-label="${esc(f.label)}" autocomplete="off"><datalist id="dlf-${TKEY}-${i}"></datalist>` : `<select data-f="${i}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: הכל</option></select>`).join('')}${xtra.length ? '</div></details>' : ''}
       <button class="btn sm rst hidden" data-rst title="ניקוי החיפוש וכל הסינונים בטבלה">✕ איפוס סינון</button>
       <span class="count"></span>
       <button class="btn sm" data-full title="טבלה על כל המסך + חלונית צד לעבודה ברצף">⤢ מסך מלא</button>
       <button class="btn sm" data-x>ייצוא לאקסל</button>
     </div>
+    <div class="nl-chips hidden"></div>
     <div class="tbl-wrap"><table class="dt"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     <div class="pager"></div><aside class="dt-side"></aside></div>`;
   const rst = $('[data-rst]', el), q = $('input', el), thead = $('thead', el), tbody = $('tbody', el), tfoot = $('tfoot', el), pager = $('.pager', el), count = $('.count', el);
@@ -954,9 +960,62 @@ function DataTable(el, opt) {
     if (st.f[i]) (f.typed ? el.querySelector(`input[data-f="${i}"]`) : s).value = st.f[i];
   });
   const searchKeys = cols.filter(c => c.search !== false);
+  /* ---- חיפוש במילים: "בני ברק מעל 1000 2026 בלי טלפון" → סינונים ---- */
+  let NLIDX = null;
+  const nlIndex = () => { if (NLIDX) return NLIDX; NLIDX = [];
+    for (const c of cols) { if (['money', 'num', 'date'].includes(c.t) || !(c.k || c.get)) continue; const m = new Map();
+      for (const r of rows) { const v = val(r, c); if (v == null || v === '' || typeof v === 'object') continue; const k = norm(v); if (k.length >= 2 && !m.has(k)) m.set(k, String(v)); if (m.size > 400) break; }
+      if (m.size && m.size <= 400 && m.size < Math.max(30, rows.length * 0.6)) NLIDX.push({c, m}); }
+    return NLIDX; };
+  const nlNum = x => +String(x).replace(/[,₪\s]/g, '');
+  function nlParse(q) {
+    let rest = ' ' + q + ' '; const out = [];
+    const mc = cols.find(c => c.t === 'money' && /סכום/.test(c.label)) || cols.find(c => c.t === 'money' && /סה.?כ/.test(c.label)) || cols.find(c => c.t === 'money' && c.sum !== false) || cols.find(c => c.t === 'num');
+    const dc = cols.find(c => c.t === 'date');
+    const eat = (re, fn) => { rest = rest.replace(re, (...a) => { const r = fn(...a); return r === false ? a[0] : ' '; }); };
+    if (mc) {
+      eat(/\sבין\s*₪?\s*([\d,]+)\s*(?:ל-?|עד|-)\s*₪?\s*([\d,]+)(?=\s)/g, (m, a, b) => { out.push({k: mc.k, min: nlNum(a), max: nlNum(b), txt: `${mc.label}: ${money(nlNum(a))} – ${money(nlNum(b))}`, src: m.trim()}); });
+      eat(/\s(?:מעל|יותר מ-?|לפחות|מינימום|מ-)\s*₪?\s*([\d,]+)(?=\s)/g, (m, a) => { out.push({k: mc.k, min: nlNum(a), txt: `${mc.label}: מ-${money(nlNum(a))}`, src: m.trim()}); });
+      eat(/\s(?:עד|פחות מ-?|מתחת ל-?|מקסימום)\s*₪?\s*([\d,]+)(?=\s)/g, (m, a) => { out.push({k: mc.k, max: nlNum(a), txt: `${mc.label}: עד ${money(nlNum(a))}`, src: m.trim()}); });
+    }
+    if (dc) eat(/\s(?:בשנת\s*|ב-?|שנת\s*)?((?:19|20)\d\d)(?=\s)/g, (m, y) => { out.push({k: dc.k, min: y + '-01-01', max: y + '-12-31', txt: `${dc.label}: ${y}`, src: m.trim()}); });
+    const labs = cols.filter(c => c.label && (c.k || c.get)).sort((a, b) => b.label.length - a.label.length);
+    for (const c of labs) {
+      const L = c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      eat(new RegExp(`\\s(?:בלי|ללא|אין|חסר)\\s+${L}(?=\\s)`, 'g'), m => { out.push({k: c.k, blank: true, txt: `בלי ${c.label}`, src: m.trim()}); });
+      eat(new RegExp(`\\s(?:עם|יש)\\s+${L}(?=\\s)`, 'g'), m => { out.push({k: c.k, blank: false, txt: `יש ${c.label}`, src: m.trim()}); });
+    }
+    const W = rest.trim().split(/\s+/).filter(Boolean), keep = [];
+    for (let i = 0; i < W.length;) {
+      let hit = null;
+      for (let n = Math.min(3, W.length - i); n >= 1 && !hit; n--) {
+        const ph = W.slice(i, i + n).join(' ');
+        for (const cand of [ph, /^[בלמהוש]/.test(ph) && ph.length > 3 ? ph.slice(1) : null].filter(Boolean)) {
+          const k = norm(cand); if (k.length < 2) continue;
+          for (const {c, m} of nlIndex()) if (m.has(k)) { hit = {c, v: m.get(k), n, src: ph}; break; }
+          if (hit) break;
+        }
+      }
+      if (hit) { const prev = out.find(o => o.k === hit.c.k && o.vals); if (prev) { prev.vals.push(hit.v); prev.txt += ', ' + hit.v; prev.src += ' ' + hit.src; } else out.push({k: hit.c.k, vals: [hit.v], txt: `${hit.c.label}: ${hit.v}`, src: hit.src}); i += hit.n; }
+      else keep.push(W[i++]);
+    }
+    return {nl: out, rest: keep.join(' ')};
+  }
+  function nlChips() {
+    const box = $('.nl-chips', el); const L = st.nl || [];
+    box.classList.toggle('hidden', !L.length);
+    box.innerHTML = L.length ? `<span class="muted">הבנתי:</span>${L.map((f, i) => `<span class="nl-chip">${esc(f.txt)}<button type="button" data-nlx="${i}" title="להסיר">✕</button></span>`).join('')}${st.qrest ? `<span class="nl-chip txt">חיפוש: ${esc(st.qrest)}</span>` : ''}` : '';
+  }
   function apply() {
-    const qt = smartTokens(st.q);
+    const P = st.q && st.q.trim() ? nlParse(st.q) : {nl: [], rest: ''}; st.nl = P.nl; st.qrest = P.rest; nlChips();
+    const qt = smartTokens(P.nl.length ? P.rest : st.q);
     view = rows.filter(r => {
+      for (const f of st.nl) { const c = cols.find(c => c.k === f.k); if (!c) continue; const raw = val(r, c);
+        if (f.vals && !f.vals.some(v => norm(v) === norm(raw))) return false;
+        if (f.blank === true && !(raw == null || raw === '')) return false;
+        if (f.blank === false && (raw == null || raw === '')) return false;
+        if (f.min != null && !(raw != null && raw !== '' && (c.t === 'date' ? String(raw).slice(0, 10) >= f.min : +raw >= f.min))) return false;
+        if (f.max != null && !(raw != null && raw !== '' && (c.t === 'date' ? String(raw).slice(0, 10) <= f.max : +raw <= f.max))) return false; }
       for (const [k, f] of Object.entries(st.cf)) { const c = cols.find(c => c.k === k); if (!c) continue; const raw = val(r, c), ds = xfDisp(raw, c);
         if (f.vals && !f.vals.includes(ds)) return false;
         if (f.txt && !norm(ds).includes(norm(f.txt))) return false;
@@ -1032,6 +1091,9 @@ function DataTable(el, opt) {
     pager.innerHTML = view.length > st.shown ? `<span>מוצגות ${nf0.format(st.shown)} מתוך ${nf0.format(view.length)} – גוללים למטה להמשך</span><div class="btns"><button class="btn sm" data-more="1">הצג עוד</button><button class="btn sm" data-all="1">הצג הכל</button></div>` : '';
   }
   q.addEventListener('input', () => { st.q = q.value; st.shown = CHUNK; apply(); });
+  $('.nl-chips', el).addEventListener('click', e => { const b = e.target.closest('[data-nlx]'); if (!b) return; const f = st.nl[+b.dataset.nlx]; if (!f) return;
+    const parts = f.src.split(' '); let t = ' ' + q.value + ' '; for (const w of parts) t = t.replace(new RegExp('\\s' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s)'), ' ');
+    q.value = t.replace(/\s+/g, ' ').trim(); st.q = q.value; st.shown = CHUNK; apply(); });
   rst.addEventListener('click', () => { st.q = ''; q.value = ''; st.f = {}; st.cf = {}; el.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); st.shown = CHUNK; apply(); });
   el.addEventListener('input', e => { if (!e.target.matches('input[data-f]')) return; st.f[e.target.dataset.f] = e.target.value.trim(); st.shown = CHUNK; apply(); });
   el.addEventListener('change', e => { if (e.target.matches('input[data-f]')) return; const i = e.target.dataset.f; if (i != null) { st.f[i] = e.target.value; st.shown = CHUNK; apply(); } });
@@ -1128,7 +1190,7 @@ function DataTable(el, opt) {
   $('[data-x]', el).addEventListener('click', () => exportXlsx(opt.exportName || opt.title || 'נתונים', cols.map(c => c.label), view.map(r => cols.map(c => { const v = c.xv ? c.xv(r) : val(r, c); return c.t === 'date' ? fdate(v) : v; }))));
   fillFilters(); apply();
   if (st.full) setFull(true);
-  return {setRows(r) { rows = r; fillFilters(); apply(); if (st.full) drawSide(); }};
+  return {setRows(r) { rows = r; NLIDX = null; fillFilters(); apply(); if (st.full) drawSide(); }};
 }
 
 /* =========================================================
