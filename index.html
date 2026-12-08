@@ -723,9 +723,11 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .modal .box.mv-box,.modal .box.bk-box{width:min(1150px,96vw);max-width:96vw;max-height:92vh;overflow:auto}
 .mv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mv-head h3{margin:0}
 .bk-wrap{overflow:auto;max-height:60vh;border:1px solid var(--border-2);border-radius:8px}
-.bk-t{border-collapse:collapse;width:100%}.bk-t th{position:sticky;top:0;background:var(--surface-2);font-size:12px;padding:6px;border:1px solid var(--border);z-index:1}
-.bk-t td{border:1px solid var(--border);padding:0}.bk-t td.bk-n{width:34px;text-align:center;color:var(--muted);font-size:12px;background:var(--surface-2)}
-.bk-t input{width:100%;box-sizing:border-box;border:0;padding:6px 7px;font:inherit;background:transparent;color:var(--ink)}.bk-t input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.bk-t{border-collapse:collapse;width:100%;table-layout:fixed}.bk-t th{position:sticky;top:0;background:var(--surface-2);font-size:12px;padding:6px;border:1px solid var(--border);z-index:1}
+.bk-t td{border:1px solid var(--border);padding:0}
+.bk-t tr.bk-err td{background:#fdecec}.bk-t tr.bk-err td.bk-n{background:#f6c9c9;color:var(--crit-ink);font-weight:700}.bk-t tr.bk-ok td.bk-n{background:#dcefdc;color:var(--good-ink)}
+.bk-legend{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-bottom:8px}.bk-t td.bk-n{width:34px;text-align:center;color:var(--muted);font-size:12px;background:var(--surface-2)}
+.bk-t input{width:100%;min-width:0;box-sizing:border-box;border:0;padding:6px 7px;font:inherit;background:transparent;color:var(--ink)}.bk-t input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
 .btn[data-full],.btn[data-ws]{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}
 .btn[data-full]:hover,.btn[data-ws]:hover{background:#a51d1d;border-color:#a51d1d;color:#fff}
 .card.dt-full{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;display:flex;flex-direction:column;padding:8px 14px;padding-inline-end:418px;background:var(--page);box-shadow:none;border:0}
@@ -844,7 +846,7 @@ aside.side .brand img{width:50px!important;height:44px!important}
           <hr>
           <button data-add="cashIn">⬇ הכנסת מזומן</button>
           <button data-add="cashOut">⬆ הוצאת מזומן</button>
-          <button data-add="cashBulk">📋 הזנה מרובה – כמה הוצאות/הכנסות ביחד</button>
+          <button data-add="cashBulk">📋 הזנה מרובה – סיכום פרויקט (כמה שורות ביחד)</button>
           <button data-add="invoice">🧾 חשבונית / דרישת תשלום</button>
           <button data-add="invoiceFile">📤 העלאת חשבוניות מקובץ (PDF)</button>
         </div>
@@ -2451,7 +2453,7 @@ function bankForm(x) {
     onSubmit: async v => { const r = await api.update('bank', x.id, v); applyRows('bank', r); },
   });
 }
-const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), cashBulk: () => bulkCashForm('out'), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
+const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), cashBulk: () => bulkCashForm(), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
 const resolveFailed = async f => { const r = await api.update('failed_charges', f.id, {resolved: true, resolved_at: new Date().toISOString()}); applyRows('failed_charges', r); toast('סומן כטופל ✓'); };
 const markPaid = async i => { const r = await api.update('invoices', i.id, {status: 'שולם', paid_date: today()}); applyRows('invoices', r); toast('סומן כשולם ✓'); };
 
@@ -3400,7 +3402,7 @@ let finTab = 'summary';
 routes.finance = (v, tab) => {
   v.onclick = null;
   finTab = tab || finTab;
-  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('cashBulk', '📋 הזנה מרובה (כמו אקסל)')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
+  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('cashBulk', '📋 הזנה מרובה')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
     <div class="subtabs" id="fTabs">
       <button data-t="summary">סיכום</button><button data-t="bank">תנועות בנק<span class="c"> ${D.bank.length}</span></button>
       <button data-t="cin">הכנסות מזומן<span class="c"> ${D.cashIn.length}</span></button><button data-t="cout">הוצאות מזומן<span class="c"> ${D.cashOut.length}</span></button>
@@ -5614,7 +5616,7 @@ routes.today = v => {
     ${sel.rows.length || sel.extra ? `<div class="tl"><div class="th"><span>${sel.head[0]}</span><span>${sel.head[1]}</span><span>${sel.head[2]}</span><span></span></div>${sel.extra || ''}${sel.rows.slice(0, lim).map(sel.row).join('')}</div>
       ${sel.rows.length > lim ? `<a href="#" class="more" data-expand="t_${sel.k}">הצג את כל ה-${nf0.format(sel.rows.length)} ↓</a>` : ''}` : `<div class="allclear">✓ אין כאן כלום – הכל טופל</div>`}`;
   v.innerHTML = head('לטיפול היום', `${new Intl.DateTimeFormat('he-IL', {weekday: 'long', timeZone: 'UTC'}).format(new Date(t + 'T12:00:00Z'))}, ${hLabel(t)} · ${fdate(t)}`,
-      `<div class="page-actions"><button class="btn primary" data-newtask>+ משימה</button>${addBtn('call', '+ תיעוד שיחה')}${addBtn('donation', '+ תרומה')}</div>`) + `
+      `<div class="page-actions"><button class="btn primary" data-newtask>+ משימה</button>${addBtn('cashBulk', '📋 הזנה מרובה')}${addBtn('call', '+ תיעוד שיחה')}${addBtn('donation', '+ תרומה')}</div>`) + `
     <div class="fxstrip"><b>📌 הערות נעוצות:</b>${fx.map(n => `<a href="#notes" class="fx-n">${esc(n.title || String(n.body || '').split('\n')[0] || (n.items || []).map(i => i.text).slice(0, 2).join(', ')).slice(0, 70)}${(n.items || []).length ? ` <small>(${(n.items || []).filter(i => !i.done).length} לסימון)</small>` : ''}</a>`).join('') || '<span class="muted" style="background:none">אין – נועצים הערה ב-📌</span>'}<a href="#notes" class="muted" style="margin-inline-start:auto">כל ההערות ←</a></div>
     <div class="tiles">${TILES.map(x => `<button type="button" class="${cls(x)}${x.k === TODAY_SEL ? ' sel' : ''}" data-tile="${x.k}"><span class="tn">${x.show || nf0.format(x.n)}</span><span class="tl1">${esc(x.label)}</span><span class="tl2">${esc(x.sub || '')}</span></button>`).join('')}</div>
     <div class="today-main">
@@ -5929,58 +5931,89 @@ function campaignDialog(r) {
 /* =========================================================
    הזנה מרובה – טבלה כמו אקסל: הקלדה שורה אחרי שורה, או הדבקה מאקסל
    ========================================================= */
-function bulkCashForm(kind = 'out') {
-  const COLS = [{k: 'd', l: 'תאריך', w: 120, t: 'date'}, {k: 'amount', l: 'סכום ₪', w: 100, t: 'num'}, {k: 'activity', l: 'פעילות', w: 170, list: 'bkAct'}, {k: 'name', l: kind === 'in' ? 'מאת' : 'שולם ל', w: 170}, {k: 'method', l: 'אופן תשלום', w: 120, list: 'bkMet'}, {k: 'detail', l: 'פירוט', w: 240}];
-  let n = 12;
+function bulkCashForm(defType) {
+  const TYPES = ['תרומה', 'התחייבות', 'הוצאה (מזומן)', 'הכנסה (מזומן)', 'שיחה / מעקב', 'משימה', 'הערה'];
+  const SYN = {'תרומה': 0, 'תרומות': 0, 'התחייבות': 1, 'התחייבויות': 1, 'הוצאה': 2, 'הוצאות': 2, 'הוצאה (מזומן)': 2, 'הוצאת מזומן': 2, 'הכנסה': 3, 'הכנסה (מזומן)': 3, 'הכנסת מזומן': 3, 'שיחה': 4, 'מעקב': 4, 'שיחה / מעקב': 4, 'הו"ק נעצר': 4, 'הו״ק נעצר': 4, 'משימה': 5, 'הערה': 6};
+  const NEED = {0: ['donor', 'amount'], 1: ['donor', 'amount'], 2: ['amount'], 3: ['amount'], 4: ['donor'], 5: ['detail'], 6: ['detail']};
+  const COLS = [{k: 'type', l: 'לאן לשייך', w: 125, list: 'bkType'}, {k: 'd', l: 'תאריך', w: 118, t: 'date'}, {k: 'donor', l: 'תורם (שם או מס׳)', w: 180, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 80, t: 'num'},
+    {k: 'camp', l: 'מגבית / פעילות', w: 130, list: 'bkAct'}, {k: 'method', l: 'אמצעי תשלום / שולם ל', w: 120, list: 'bkMet'}, {k: 'detail', l: 'פירוט / הערה', w: 160}, {k: 'next', l: '⏰ תאריך תזכורת', w: 122, t: 'date'}];
+  let n = 15;
+  const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? TYPES[3] : defType === 'out' ? TYPES[2] : '';
   const m = document.createElement('div'); m.className = 'modal';
-  const rowHtml = i => `<tr><td class="bk-n">${i + 1}</td>${COLS.map(c => `<td><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `type="date" value="${today()}"` : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}></td>`).join('')}</tr>`;
-  const acts = kind === 'out' ? ['פרטי', ...activities().filter(a => a !== 'פרטי')] : activities();
-  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>הזנה מרובה – ${kind === 'in' ? 'הכנסות' : 'הוצאות'} מזומן</h3><small class="muted">כמו באקסל: Enter / Tab למעבר, אפשר להעתיק כמה שורות מאקסל ולהדביק בתא הראשון. שורה בלי סכום לא נשמרת. פעילות "פרטי" נרשמת בלשונית "פרטי".</small></div>
-      <div class="row" style="margin:0"><select data-bkkind><option value="out"${kind === 'out' ? ' selected' : ''}>הוצאות</option><option value="in"${kind === 'in' ? ' selected' : ''}>הכנסות</option></select><button class="btn" data-mvclose>✕</button></div></div>
-    <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniqVals(S.cash, 'method').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
-    <div class="bk-wrap"><table class="bk-t"><thead><tr><th>#</th>${COLS.map(c => `<th style="min-width:${c.w}px">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
-    <div class="row sp mt"><div class="row" style="margin:0"><button class="btn" data-bkmore>+ עוד 10 שורות</button><span class="muted" data-bksum></span></div><div class="row" style="margin:0"><button class="btn primary" data-bksave>שמירת הכל</button></div></div></div>`;
+  const rowHtml = i => `<tr data-row="${i}"><td class="bk-n">${i + 1}</td>${COLS.map(c => `<td><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `type="date"${c.k === 'd' ? ` value="${today()}"` : ''}` : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`).join('')}</tr>`;
+  const donorOpts = D.donorList.map(d => `<option value="${esc(d.n)} · ${d.id}">${esc(d.city || '')}</option>`).join('');
+  const acts = uniq(['פרטי', ...activities(), ...uniqVals(S.donations, 'campaign'), ...uniqVals(S.commitments, 'campaign')]);
+  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה מרובה – מסיכום פרויקט</h3><small class="muted">כל שורה = פתק אחד. בעמודה הראשונה בוחרים לאן לשייך (תרומה, התחייבות, הוצאה, שיחה / מעקב לדוגמה הו״ק שנעצר…). Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל בתא הראשון.</small></div>
+      <div class="row" style="margin:0"><button class="btn" data-mvclose>✕</button></div></div>
+    <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist>
+    <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniq([...METHODS, ...uniqVals(S.cash, 'method')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
+    <div class="bk-legend"><b>מה נדרש בכל סוג:</b> תרומה / התחייבות – תורם + סכום · הוצאה / הכנסה – סכום (פעילות "פרטי" נרשמת ב"פרטי") · שיחה / מעקב – תורם · משימה / הערה – פירוט<br><b>⏰ תאריך תזכורת</b> – אפשר בכל שורה: עם תורם → תזכורת על התורם (תקפוץ ב"לטיפול היום" באותו יום), בלי תורם → משימה ביומן באותו תאריך</div>
+    <div class="bk-wrap"><table class="bk-t"><thead><tr><th style="width:34px">#</th>${COLS.map(c => `<th style="width:${c.w}px">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
+    <div class="row sp mt"><div class="row" style="margin:0"><button class="btn" data-bkmore>+ עוד 10 שורות</button><span class="muted" data-bksum></span></div><button class="btn primary" data-bksave>שמירת הכל</button></div></div>`;
   document.body.appendChild(m);
   const tb = $('tbody', m), cell = (r, c) => $(`input[data-r="${r}"][data-c="${c}"]`, m);
-  const num = s => +String(s || '').replace(/[₪,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
+  const num = s => +String(s || '').replace(/[₪$,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
   const toIso = s => { s = String(s || '').trim(); let x; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if ((x = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/))) return `${x[3].length === 2 ? '20' + x[3] : x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; return ''; };
-  const sumUp = () => { let c = 0, t = 0; for (let i = 0; i < n; i++) { const a = num(cell(i, 'amount').value); if (a) { c++; t += a; } } $('[data-bksum]', m).textContent = c ? `${c} שורות · ${money(t)}` : ''; };
+  const typeOf = s => { s = String(s || '').trim(); return s in SYN ? SYN[s] : TYPES.findIndex(t => t.startsWith(s) && s); };
+  const donorOf = s => {
+    s = String(s || '').trim(); if (!s) return null;
+    let x = s.match(/·\s*(\d+)\s*$/) || s.match(/^(\d+)$/); if (x && D.donors.has(+x[1])) return D.donors.get(+x[1]);
+    const L = D.donorList.filter(d => d.n === s); return L.length === 1 ? L[0] : null;
+  };
+  const filled = i => ['donor', 'amount', 'detail'].some(c => cell(i, c).value.trim());
+  const check = i => {
+    const tr = $(`tr[data-row="${i}"]`, m); if (!filled(i)) { tr.classList.remove('bk-err', 'bk-ok'); tr.title = ''; return null; }
+    const ti = typeOf(cell(i, 'type').value), errs = [];
+    if (ti < 0) errs.push('לא נבחר לאן לשייך');
+    else for (const k of NEED[ti]) { if (k === 'donor' && !donorOf(cell(i, 'donor').value)) errs.push(cell(i, 'donor').value.trim() ? 'התורם לא זוהה – בוחרים מהרשימה' : 'חסר תורם'); if (k === 'amount' && !num(cell(i, 'amount').value)) errs.push('חסר סכום'); if (k === 'detail' && !cell(i, 'detail').value.trim()) errs.push('חסר פירוט'); }
+    tr.classList.toggle('bk-err', !!errs.length); tr.classList.toggle('bk-ok', !errs.length); tr.title = errs.join(' · ');
+    return errs.length ? errs : ti;
+  };
+  const sumUp = () => { const c = {}; let bad = 0; for (let i = 0; i < n; i++) { const r = check(i); if (r == null) continue; if (Array.isArray(r)) bad++; else c[TYPES[r]] = (c[TYPES[r]] || 0) + 1; }
+    $('[data-bksum]', m).innerHTML = Object.entries(c).map(([t, k]) => `${k} ${t}`).join(' · ') + (bad ? ` <b style="color:var(--crit-ink)">· ${bad} שורות עם בעיה (מסומנות באדום – מעבר עם העכבר מסביר)</b>` : ''); };
   const addRows = k => { tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); n += k; };
-  m.addEventListener('input', sumUp);
+  m.addEventListener('change', sumUp); m.addEventListener('input', e => { if (e.target.closest('tr.bk-err,tr.bk-ok')) sumUp(); });
   m.addEventListener('paste', e => {
     const t = e.target.closest('input[data-r]'); if (!t) return;
     const txt = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(txt)) return;
     e.preventDefault();
-    const lines = txt.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1), r0 = +t.dataset.r, c0 = COLS.findIndex(c => c.k === t.dataset.c);
+    const lines = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n'), r0 = +t.dataset.r, c0 = COLS.findIndex(c => c.k === t.dataset.c);
     if (r0 + lines.length > n) addRows(r0 + lines.length - n + 2);
-    lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = COLS[c0 + j]; if (!c) return; const inp = cell(r0 + i, c.k); inp.value = c.t === 'date' ? (toIso(v) || inp.value) : c.t === 'num' ? String(num(v) || '') : v.trim(); }));
+    lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = COLS[c0 + j]; if (!c) return; const inp = cell(r0 + i, c.k); v = v.trim();
+      inp.value = c.t === 'date' ? (toIso(v) || inp.value) : c.t === 'num' ? String(num(v) || '') : c.k === 'donor' ? (donorOf(v) ? `${donorOf(v).n} · ${donorOf(v).id}` : v) : c.k === 'type' && typeOf(v) >= 0 ? TYPES[typeOf(v)] : v; }));
     sumUp(); toast(`הודבקו ${lines.length} שורות`);
   });
-  m.addEventListener('keydown', e => {
-    const t = e.target.closest('input[data-r]'); if (!t || e.key !== 'Enter') return;
-    e.preventDefault(); const r = +t.dataset.r + 1; if (r >= n) addRows(5); cell(r, t.dataset.c).focus();
-  });
+  m.addEventListener('keydown', e => { const t = e.target.closest('input[data-r]'); if (!t || e.key !== 'Enter') return; e.preventDefault(); const r = +t.dataset.r + 1; if (r >= n) addRows(5); cell(r, t.dataset.c).focus(); });
   const close = () => m.remove();
   m.addEventListener('click', async e => {
     if (e.target === m || e.target.closest('[data-mvclose]')) { if (!$('[data-bksum]', m).textContent || confirm('לסגור בלי לשמור?')) close(); return; }
     if (e.target.closest('[data-bkmore]')) { addRows(10); return; }
     const sv = e.target.closest('[data-bksave]'); if (!sv) return;
-    const k = $('[data-bkkind]', m).value, rows = [], prv = [];
+    const out = {donations: [], commitments: [], cash: [], private_ledger: [], calls: [], tasks: [], notes: []}; let bad = 0;
     for (let i = 0; i < n; i++) {
-      const g = c => cell(i, c).value.trim(), amount = num(g('amount')); if (!amount) continue;
-      const d = g('d') || today();
-      if (k === 'out' && g('activity') === 'פרטי') prv.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: g('name') || null, method: g('method') || 'מזומן', detail: g('detail') || null});
-      else rows.push({kind: k, d, amount, activity: g('activity') || null, name: g('name') || null, method: g('method') || null, detail: g('detail') || null});
+      const ti = check(i); if (ti == null) continue; if (Array.isArray(ti)) { bad++; continue; }
+      const g = c => cell(i, c).value.trim(), dn = donorOf(g('donor')), amount = num(g('amount')), d = g('d') || today(), det = g('detail') || null, camp = g('camp') || null, met = g('method') || null, next = g('next') || null;
+      if (ti === 0) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met, notes: det, donor_name: dn.n, city: dn.city || null, country: dn.country || null, source: 'manual'});
+      if (ti === 1) out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dn.n, city: dn.city || null, phone: dn.phone || null});
+      if (ti === 2 && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: det});
+      else if (ti === 2 || ti === 3) out.cash.push({kind: ti === 2 ? 'out' : 'in', d, amount, activity: camp, name: ti === 2 ? met : (dn ? dn.n : met), method: ti === 3 ? met : null, detail: det});
+      if (ti === 4) out.calls.push({donor_id: dn.id, result: 'מסיכום', notes: det, next_date: next});
+      if (ti === 5) out.tasks.push({title: det, d: next || d, notes: dn ? `${dn.n} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: new Date().toISOString()});
+      if (next && ti !== 1 && ti !== 4 && ti !== 5) { const what = [TYPES[ti].replace(/ \(.*\)/, ''), amount ? money(amount) : '', camp, det].filter(Boolean).join(' · ');
+        if (dn) out.calls.push({donor_id: dn.id, result: 'תזכורת', notes: what, next_date: next}); else out.tasks.push({title: 'תזכורת: ' + what, d: next, notes: null, donor_id: null, remind_min: 30, updated_at: new Date().toISOString()}); }
+      if (ti === 6) out.notes.push({title: dn ? dn.n : null, body: det, items: [], pinned: false, updated_at: new Date().toISOString()});
     }
-    if (!rows.length && !prv.length) { toast('אין שורות עם סכום', true); return; }
+    const total = Object.values(out).reduce((s, a) => s + a.length, 0);
+    if (bad) { toast(`${bad} שורות מסומנות באדום – צריך לתקן לפני שמירה`, true); return; }
+    if (!total) { toast('אין שורות לשמירה', true); return; }
     sv.disabled = true;
     try {
-      if (rows.length) applyRowsQuiet('cash', await api.insert('cash', rows));
-      if (prv.length) applyRowsQuiet('private_ledger', await api.insert('private_ledger', prv));
-      close(); refresh(); toast(`נשמרו ${rows.length + prv.length} שורות ✓${prv.length ? ` (${prv.length} ב"פרטי")` : ''}`);
-    } catch (ex) { toast('שגיאה: ' + ex.message, true); sv.disabled = false; }
+      for (const [t, rows] of Object.entries(out)) if (rows.length) applyRowsQuiet(t, await api.insert(t, rows));
+      close(); refresh();
+      toast(`נשמרו ${total} שורות ✓ ` + [['donations', 'תרומות'], ['commitments', 'התחייבויות'], ['cash', 'מזומן'], ['private_ledger', 'פרטי'], ['calls', 'מעקב'], ['tasks', 'משימות'], ['notes', 'הערות']].filter(([t]) => out[t].length).map(([t, l]) => `${out[t].length} ${l}`).join(' · '));
+    } catch (ex) { toast('שגיאה: ' + ex.message + ' – שורות שכבר נשמרו נשארו', true); sv.disabled = false; }
   });
-  cell(0, 'amount').focus();
+  cell(0, def ? 'donor' : 'type').focus();
 }
 
 /* מסך מלא של טבלה – Esc לסגירה, חצים למעבר בין שורות; מעבר לדף אחר סוגר */
