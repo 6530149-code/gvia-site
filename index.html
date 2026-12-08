@@ -553,6 +553,13 @@ table.dt tbody tr:hover td{background:var(--accent-soft)}
 table.dt tbody tr.sel td{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 table.dt th{border-bottom:2px solid var(--gold)!important;color:var(--ink)!important;font-weight:700!important}
 /* סינון בכותרת עמודה – כמו באקסל */
+.hxi{opacity:.35;font-size:10px;margin-inline-start:4px}table.dt th.hxable:hover .hxi{opacity:.9}
+table.dt th [data-sortk]{cursor:pointer;padding:0 3px;border-radius:4px}table.dt th [data-sortk]:hover{background:var(--accent-soft);opacity:1}
+table.dt th.hxon{background:color-mix(in srgb,#c62828 10%,var(--surface))!important}
+input.hx{width:100%;min-width:110px;box-sizing:border-box;border:2px solid #c62828;border-radius:6px;padding:4px 7px;font:inherit;font-weight:600;background:var(--surface);color:var(--ink);display:inline-block;max-width:calc(100% - 46px)}
+.xtra{position:relative}.xtra>summary{list-style:none;cursor:pointer}.xtra>summary::-webkit-details-marker{display:none}.xtra>summary.on{background:#c62828;color:#fff;border-color:#c62828}
+.xtra-box{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:10px;display:grid;gap:8px;min-width:220px}
+.xtra-box .ftyped,.xtra-box select{width:100%}
 .xfb{border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);border-radius:5px;font-size:11px;line-height:1;padding:3px 5px;margin-inline-start:6px;cursor:pointer;vertical-align:middle}
 .xfb:hover{border-color:var(--accent);color:var(--accent)}.xfb.on{background:#c62828;border-color:#c62828;color:#fff}
 .xf{position:fixed;z-index:80;width:270px;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:10px;display:grid;gap:8px;font-size:13px}
@@ -918,11 +925,15 @@ function DataTable(el, opt) {
   const val = (r, c) => c.get ? c.get(r) : r[c.k];
   const rowKey = (r, i) => r && r.id != null ? 'i' + r.id : 'x' + i;
   const filters = (opt.filters || []).map(f => typeof f === 'string' ? {k: f, label: cols.find(c => c.k === f)?.label || f} : f).map(f => ({typed: true, ...f}));
+  /* סינון ישן שיש לו עמודה – עובר לכותרת; מה שאין לו עמודה (שנה, סוג…) – בכפתור "סינון נוסף" */
+  filters.forEach((f, i) => { f.col = (!f.get && !f.values && cols.find(c => c.k === f.k)) || cols.find(c => c.label === f.label && !f.get) || null;
+    if (f.col && st.f && st.f[i]) { st.cf = st.cf || {}; st.cf[f.col.k] = {txt: st.f[i]}; delete st.f[i]; } });
+  const xtra = filters.map((f, i) => [f, i]).filter(([f]) => !f.col);
   el.innerHTML = `<div class="card">
     ${opt.title ? `<div class="hd"><h3>${esc(opt.title)}</h3>${opt.hint ? `<span class="hint">${esc(opt.hint)}</span>` : ''}</div>` : ''}
     <div class="tbl-tools">
       <input class="input grow" type="search" placeholder="חיפוש…" aria-label="חיפוש בטבלה">
-      ${filters.map((f, i) => f.typed ? `<input class="input ftyped" data-f="${i}" list="dlf-${TKEY}-${i}" placeholder="${esc(f.label)}: הכל – הקלד" aria-label="${esc(f.label)}" autocomplete="off"><datalist id="dlf-${TKEY}-${i}"></datalist>` : `<select data-f="${i}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: הכל</option></select>`).join('')}
+      ${xtra.length ? `<details class="xtra"${xtra.some(([, i]) => st.f[i]) ? ' open' : ''}><summary class="btn sm">⚙ סינון נוסף<span data-xtn></span></summary><div class="xtra-box">` : ''}${xtra.map(([f, i]) => f.typed ? `<input class="input ftyped" data-f="${i}" list="dlf-${TKEY}-${i}" placeholder="${esc(f.label)}: הכל – הקלד" aria-label="${esc(f.label)}" autocomplete="off"><datalist id="dlf-${TKEY}-${i}"></datalist>` : `<select data-f="${i}" aria-label="${esc(f.label)}"><option value="">${esc(f.label)}: הכל</option></select>`).join('')}${xtra.length ? '</div></details>' : ''}
       <button class="btn sm rst hidden" data-rst title="ניקוי החיפוש וכל הסינונים בטבלה">✕ איפוס סינון</button>
       <span class="count"></span>
       <button class="btn sm" data-full title="טבלה על כל המסך + חלונית צד לעבודה ברצף">⤢ מסך מלא</button>
@@ -936,6 +947,7 @@ function DataTable(el, opt) {
 
   const fillFilters = () => filters.forEach((f, i) => {
     const s = f.typed ? el.querySelector(`datalist[id="dlf-${TKEY}-${i}"]`) : el.querySelector(`select[data-f="${i}"]`);
+    if (!s) return;
     const vals = f.values || uniq(rows.map(r => f.get ? f.get(r) : r[f.k])).sort((a, b) => typeof a === 'number' ? b - a : String(a).localeCompare(String(b), 'he'));
     f._vals = new Set(vals.map(String));
     s.innerHTML = (f.typed ? '' : `<option value="">${esc(f.label)}: הכל</option>`) + vals.map(v => `<option>${esc(v)}</option>`).join('');
@@ -1002,14 +1014,20 @@ function DataTable(el, opt) {
     if (c.t === 'num') return v == null ? '' : nf2.format(v);
     return esc(v);
   }
+  let SKIP_HEAD = false;
+  function drawHead() {
+    thead.innerHTML = '<tr>' + cols.map(c => { const ok = xfOk(c), typing = ok && (st.hx === c.k || st.cf[c.k]?.txt);
+      return `<th data-k="${c.k}" class="${['money','num'].includes(c.t) ? 'n' : ''}${ok ? ' hxable' : ''}${typing ? ' hxon' : ''}" ${ok ? 'title="לחיצה = הקלדה לסינון בעמודה"' : ''}>${typing ? `<input class="hx" data-hx="${esc(c.k)}" placeholder="🔎 ${esc(c.label)}…" value="${esc(st.cf[c.k]?.txt || '')}" autocomplete="off">` : `${esc(c.label)}${ok ? '<span class="hxi">🔎</span>' : ''}`}<span class="ar">${st.sort === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span>${ok ? `<button type="button" class="xfb${xfOn(c.k) ? ' on' : ''}" data-xf="${esc(c.k)}" title="מיון + עוד אפשרויות: סימון ערכים, טווח">${xfOn(c.k) ? '⏷' : '▾'}</button>` : ''}</th>`; }).join('') + '</tr>';
+  }
   function render() {
-    thead.innerHTML = '<tr>' + cols.map(c => `<th data-k="${c.k}" class="${['money','num'].includes(c.t) ? 'n' : ''}">${esc(c.label)}<span class="ar">${st.sort === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span>${xfOk(c) ? `<button type="button" class="xfb${xfOn(c.k) ? ' on' : ''}" data-xf="${esc(c.k)}" title="סינון ומיון בעמודה (כמו באקסל)">${xfOn(c.k) ? '⏷' : '▾'}</button>` : ''}</th>`).join('') + '</tr>';
+    if (!SKIP_HEAD) drawHead();
     const pageRows = view.slice(0, st.shown);
     tbody.innerHTML = pageRows.length ? pageRows.map((r, i) => `<tr data-i="${i}" class="${opt.onRow || st.full ? 'click' : ''}${st.full && rowKey(r, i) === st.selKey ? ' sel' : ''}${opt.rowClass ? ' ' + (opt.rowClass(r) || '') : ''}">` + cols.map(c => `<td class="${['money','num'].includes(c.t) ? 'n' : ''}${c.wrap ? ' wrap' : ''}">${cell(r, c)}</td>`).join('') + '</tr>').join('')
       : `<tr><td colspan="${cols.length}"><div class="empty">לא נמצאו רשומות</div></td></tr>`;
     const hasSum = cols.some(c => c.t === 'money' && c.sum !== false);
     tfoot.innerHTML = hasSum && view.length ? '<tr>' + cols.map((c, i) => `<td class="${c.t === 'money' ? 'n' : ''}">${i === 0 ? 'סה״כ' : c.t === 'money' && c.sum !== false ? money(Math.round(sum(view, r => val(r, c)) * 100) / 100) : ''}</td>`).join('') + '</tr>' : '';
     count.textContent = `${nf0.format(view.length)} רשומות`;
+    const xn = $('[data-xtn]', el); if (xn) { const n = xtra.filter(([, i]) => st.f[i]).length; xn.textContent = n ? ` (${n})` : ''; xn.closest('summary').classList.toggle('on', !!n); }
     rst.classList.toggle('hidden', !st.q && !Object.values(st.f).some(Boolean) && !Object.keys(st.cf).length);
     pager.innerHTML = view.length > st.shown ? `<span>מוצגות ${nf0.format(st.shown)} מתוך ${nf0.format(view.length)} – גוללים למטה להמשך</span><div class="btns"><button class="btn sm" data-more="1">הצג עוד</button><button class="btn sm" data-all="1">הצג הכל</button></div>` : '';
   }
@@ -1017,7 +1035,13 @@ function DataTable(el, opt) {
   rst.addEventListener('click', () => { st.q = ''; q.value = ''; st.f = {}; st.cf = {}; el.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); st.shown = CHUNK; apply(); });
   el.addEventListener('input', e => { if (!e.target.matches('input[data-f]')) return; st.f[e.target.dataset.f] = e.target.value.trim(); st.shown = CHUNK; apply(); });
   el.addEventListener('change', e => { if (e.target.matches('input[data-f]')) return; const i = e.target.dataset.f; if (i != null) { st.f[i] = e.target.value; st.shown = CHUNK; apply(); } });
-  thead.addEventListener('click', e => { const xb = e.target.closest('[data-xf]'); if (xb) { e.stopPropagation(); if (XF_POP && XF_POP._k === xb.dataset.xf) { xfClose(); return; } xfOpen(xb.closest('th'), xb.dataset.xf); XF_POP._k = xb.dataset.xf; return; } const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; st.dir = st.sort === k ? -st.dir : (cols.find(c => c.k === k).t === 'text' || !cols.find(c => c.k === k).t ? 1 : -1); st.sort = k; apply(); });
+  thead.addEventListener('click', e => { const xb = e.target.closest('[data-xf]'); if (xb) { e.stopPropagation(); if (XF_POP && XF_POP._k === xb.dataset.xf) { xfClose(); return; } xfOpen(xb.closest('th'), xb.dataset.xf); XF_POP._k = xb.dataset.xf; return; } if (e.target.closest('input.hx')) return; const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k;
+    if (th.classList.contains('hxable')) { st.hx = k; drawHead(); const i = thead.querySelector(`input[data-hx="${k}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; } st.dir = st.sort === k ? -st.dir : (cols.find(c => c.k === k).t === 'text' || !cols.find(c => c.k === k).t ? 1 : -1); st.sort = k; apply(); });
+  thead.addEventListener('input', e => { const i = e.target.closest('input.hx'); if (!i) return; const k = i.dataset.hx, v = i.value.trim(), f = {...(st.cf[k] || {})}; delete f.vals;
+    if (v) f.txt = v; else delete f.txt; if (Object.keys(f).length) st.cf[k] = f; else delete st.cf[k];
+    st.shown = CHUNK; SKIP_HEAD = true; try { apply(); } finally { SKIP_HEAD = false; } const b = i.closest('th').querySelector('.xfb'); if (b) { b.classList.toggle('on', xfOn(k)); b.textContent = xfOn(k) ? '⏷' : '▾'; } });
+  thead.addEventListener('keydown', e => { const i = e.target.closest('input.hx'); if (!i) return; if (e.key === 'Escape') { i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true})); i.blur(); } if (e.key === 'Enter') i.blur(); });
+  thead.addEventListener('focusout', e => { const i = e.target.closest('input.hx'); if (!i) return; if (st.hx === i.dataset.hx) st.hx = null; setTimeout(() => { if (!thead.contains(document.activeElement)) drawHead(); }, 0); });
   pager.addEventListener('click', e => { if (e.target.dataset.all) { st.shown = view.length; render(); } else if (e.target.dataset.more) { st.shown += CHUNK; render(); } });
   const more = () => { if (view.length > st.shown) { st.shown += CHUNK; render(); } };
   const wrap = $('.tbl-wrap', el);
