@@ -544,6 +544,24 @@ table.dt td, table.mini td, table.fix-t td { border-bottom: 1px solid var(--bord
 :root[data-theme="dark"]{--tline:rgba(255,230,200,.16)}
 table.dt th + th, table.dt td + td, table.mini th + th, table.mini td + td, table.fix-t th + th, table.fix-t td + td { border-inline-start-color: var(--tline); }
 table.dt td, table.mini td, table.fix-t td { border-bottom-color: var(--tline); }
+/* שורות טבלה בולטות יותר */
+:root{--tline:rgba(90,40,20,.30)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tline:rgba(255,230,200,.26)}}
+:root[data-theme="dark"]{--tline:rgba(255,230,200,.26)}
+table.dt tbody tr:nth-child(even):not(.crow) td{background:color-mix(in srgb,var(--gold) 5%,var(--surface))}
+table.dt tbody tr:hover td{background:var(--accent-soft)}
+table.dt tbody tr.sel td{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+table.dt th{border-bottom:2px solid var(--gold)!important;color:var(--ink)!important;font-weight:700!important}
+/* סינון בכותרת עמודה – כמו באקסל */
+.xfb{border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);border-radius:5px;font-size:11px;line-height:1;padding:3px 5px;margin-inline-start:6px;cursor:pointer;vertical-align:middle}
+.xfb:hover{border-color:var(--accent);color:var(--accent)}.xfb.on{background:#c62828;border-color:#c62828;color:#fff}
+.xf{position:fixed;z-index:80;width:270px;background:var(--surface);border:1px solid var(--border-2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:10px;display:grid;gap:8px;font-size:13px}
+.xf-sort{display:flex;gap:6px}.xf-sort .btn{flex:1}
+.xf-rng{display:flex;gap:6px}.xf-rng label{flex:1;display:grid;gap:2px;font-size:12px;color:var(--muted)}.xf-rng .input{width:100%;min-width:0}
+.xf-list{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px}
+.xf-list label,.xf-all{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:4px;cursor:pointer}.xf-list label:hover{background:var(--surface-2)}
+.xf-list label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xf-list small{color:var(--muted)}
+.xf-btns{display:flex;justify-content:space-between}
 /* התחייבות בתוך רשימת התרומות */
 table.dt tr.crow td { background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
 table.dt tr.crow.done td { background: color-mix(in srgb, #18a074 10%, var(--surface)); }
@@ -894,6 +912,7 @@ function DataTable(el, opt) {
   const TKEY = opt.id || '';
   const st = (TKEY && TSTATE[TKEY]) || {q: '', f: {}, sort: opt.sort || null, dir: opt.dir || -1, page: 0};
   if (TKEY) TSTATE[TKEY] = st;
+  st.cf = st.cf || {};
   const size = opt.pageSize || 50;
   const cols = opt.cols;
   const val = (r, c) => c.get ? c.get(r) : r[c.k];
@@ -926,6 +945,11 @@ function DataTable(el, opt) {
   function apply() {
     const qt = smartTokens(st.q);
     view = rows.filter(r => {
+      for (const [k, f] of Object.entries(st.cf)) { const c = cols.find(c => c.k === k); if (!c) continue; const raw = val(r, c), ds = xfDisp(raw, c);
+        if (f.vals && !f.vals.includes(ds)) return false;
+        if (f.txt && !norm(ds).includes(norm(f.txt))) return false;
+        if (f.min != null && f.min !== '' && !(raw != null && raw !== '' && (c.t === 'date' ? String(raw).slice(0, 10) >= f.min : +raw >= +f.min))) return false;
+        if (f.max != null && f.max !== '' && !(raw != null && raw !== '' && (c.t === 'date' ? String(raw).slice(0, 10) <= f.max : +raw <= +f.max))) return false; }
       for (const [i, v] of Object.entries(st.f)) { if (!v) continue; const f = filters[i]; const rv = f.get ? f.get(r) : r[f.k]; if (f.typed ? (f._vals && f._vals.has(v) ? String(rv ?? '') !== v : !norm(String(rv ?? '')).includes(norm(v))) : String(rv ?? '') !== v) return false; }
       if (!qt.length) return true;
       return smartScore(qt, searchKeys.map(c => c.text ? c.text(r) : val(r, c)).join(' ')) > 0;
@@ -937,6 +961,39 @@ function DataTable(el, opt) {
     st.shown = st.shown || CHUNK;
     render();
   }
+  const xfDisp = (v, c) => v == null || v === '' ? '(ריק)' : c.t === 'date' ? fdate(v) : c.t === 'money' ? money(v) : typeof v === 'object' ? '' : String(v);
+  const xfOk = c => c.filter !== false && (c.k || c.get) && rows.some(r => { const v = val(r, c); return v != null && v !== '' && typeof v !== 'object'; });
+  const xfOn = k => { const f = st.cf[k]; return !!f && !!(f.vals || f.txt || (f.min != null && f.min !== '') || (f.max != null && f.max !== '')); };
+  function xfOpen(th, k) {
+    xfClose(); const c = cols.find(c => c.k === k); const rng = ['money', 'num', 'date'].includes(c.t);
+    const cnt = new Map(); rows.forEach(r => { const d = xfDisp(val(r, c), c); cnt.set(d, (cnt.get(d) || 0) + 1); });
+    const raw1 = new Map(); rows.forEach(r => { const d = xfDisp(val(r, c), c); if (!raw1.has(d)) raw1.set(d, val(r, c)); });
+    const all = [...cnt.keys()].sort((a, b) => { if (a === '(ריק)') return 1; if (b === '(ריק)') return -1; const x = raw1.get(a), y = raw1.get(b); return typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'he'); });
+    const cur = st.cf[k] || {}, sel = new Set(cur.vals || all);
+    const pop = document.createElement('div'); pop.className = 'xf'; XF_POP = pop;
+    pop.innerHTML = `<div class="xf-sort"><button class="btn sm" data-xs="1">${rng ? '↑ מהקטן לגדול' : '↑ א → ת'}</button><button class="btn sm" data-xs="-1">${rng ? '↓ מהגדול לקטן' : '↓ ת → א'}</button></div>
+      <input class="input" data-xq placeholder="🔎 הקלד לחיפוש בעמודה…" value="${esc(cur.txt || '')}" autocomplete="off">
+      ${rng ? `<div class="xf-rng"><label>מ-<input class="input" data-xmin ${c.t === 'date' ? 'type="date"' : 'inputmode="decimal" dir="ltr"'} value="${esc(cur.min ?? '')}"></label><label>עד<input class="input" data-xmax ${c.t === 'date' ? 'type="date"' : 'inputmode="decimal" dir="ltr"'} value="${esc(cur.max ?? '')}"></label></div>` : ''}
+      <label class="xf-all"><input type="checkbox" data-xall> <b>(בחר הכל)</b></label><div class="xf-list"></div>
+      <div class="xf-btns"><button class="btn sm" data-xclr>ניקוי סינון</button><button class="btn sm primary" data-xok>אישור</button></div>`;
+    document.body.appendChild(pop);
+    const b = th.getBoundingClientRect(); pop.style.top = Math.min(b.bottom + 2, innerHeight - pop.offsetHeight - 8) + 'px'; pop.style.left = Math.max(8, Math.min(b.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
+    const list = $('.xf-list', pop), qi = $('[data-xq]', pop), allBox = $('[data-xall]', pop);
+    const shown = () => { const t = norm(qi.value.trim()); return t ? all.filter(v => norm(v).includes(t)) : all; };
+    const draw = () => { const L = shown(); list.innerHTML = L.slice(0, 400).map(v => `<label><input type="checkbox" data-xv="${esc(v)}" ${sel.has(v) ? 'checked' : ''}> <span>${esc(v)}</span><small>${cnt.get(v)}</small></label>`).join('') + (L.length > 400 ? `<p class="muted">ועוד ${L.length - 400} – הקלד לצמצום</p>` : '') + (L.length ? '' : '<p class="muted">אין התאמות</p>'); allBox.checked = L.every(v => sel.has(v)); };
+    draw(); qi.focus(); qi.select();
+    qi.addEventListener('input', () => { if (qi.value.trim()) { sel.clear(); shown().forEach(v => sel.add(v)); } else all.forEach(v => sel.add(v)); draw(); });
+    pop.addEventListener('change', e => { const v = e.target.dataset.xv; if (v != null) { e.target.checked ? sel.add(v) : sel.delete(v); allBox.checked = shown().every(v => sel.has(v)); } else if (e.target === allBox) { shown().forEach(v => allBox.checked ? sel.add(v) : sel.delete(v)); draw(); } });
+    const ok = () => { const f = {}, t = qi.value.trim(), vis = shown();
+      if (t && vis.every(v => sel.has(v))) f.txt = t; else if (all.some(v => !sel.has(v))) f.vals = all.filter(v => sel.has(v));
+      if (rng) { const mn = $('[data-xmin]', pop).value.trim(), mx = $('[data-xmax]', pop).value.trim(); if (mn) f.min = c.t === 'date' ? mn : +mn.replace(/[^\d.\-]/g, ''); if (mx) f.max = c.t === 'date' ? mx : +mx.replace(/[^\d.\-]/g, ''); }
+      if (Object.keys(f).length) st.cf[k] = f; else delete st.cf[k]; xfClose(); st.shown = CHUNK; apply(); };
+    pop.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } if (e.key === 'Escape') xfClose(); });
+    pop.addEventListener('click', e => { const t = e.target;
+      if (t.closest('[data-xok]')) ok();
+      else if (t.closest('[data-xclr]')) { delete st.cf[k]; xfClose(); apply(); }
+      else if (t.closest('[data-xs]')) { st.sort = k; st.dir = +t.closest('[data-xs]').dataset.xs; xfClose(); apply(); } });
+  }
   function cell(r, c) {
     const v = val(r, c);
     if (c.html) return c.html(r);
@@ -946,21 +1003,21 @@ function DataTable(el, opt) {
     return esc(v);
   }
   function render() {
-    thead.innerHTML = '<tr>' + cols.map(c => `<th data-k="${c.k}" class="${['money','num'].includes(c.t) ? 'n' : ''}">${esc(c.label)}<span class="ar">${st.sort === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr>';
+    thead.innerHTML = '<tr>' + cols.map(c => `<th data-k="${c.k}" class="${['money','num'].includes(c.t) ? 'n' : ''}">${esc(c.label)}<span class="ar">${st.sort === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span>${xfOk(c) ? `<button type="button" class="xfb${xfOn(c.k) ? ' on' : ''}" data-xf="${esc(c.k)}" title="סינון ומיון בעמודה (כמו באקסל)">${xfOn(c.k) ? '⏷' : '▾'}</button>` : ''}</th>`).join('') + '</tr>';
     const pageRows = view.slice(0, st.shown);
     tbody.innerHTML = pageRows.length ? pageRows.map((r, i) => `<tr data-i="${i}" class="${opt.onRow || st.full ? 'click' : ''}${st.full && rowKey(r, i) === st.selKey ? ' sel' : ''}${opt.rowClass ? ' ' + (opt.rowClass(r) || '') : ''}">` + cols.map(c => `<td class="${['money','num'].includes(c.t) ? 'n' : ''}${c.wrap ? ' wrap' : ''}">${cell(r, c)}</td>`).join('') + '</tr>').join('')
       : `<tr><td colspan="${cols.length}"><div class="empty">לא נמצאו רשומות</div></td></tr>`;
     const hasSum = cols.some(c => c.t === 'money' && c.sum !== false);
     tfoot.innerHTML = hasSum && view.length ? '<tr>' + cols.map((c, i) => `<td class="${c.t === 'money' ? 'n' : ''}">${i === 0 ? 'סה״כ' : c.t === 'money' && c.sum !== false ? money(Math.round(sum(view, r => val(r, c)) * 100) / 100) : ''}</td>`).join('') + '</tr>' : '';
     count.textContent = `${nf0.format(view.length)} רשומות`;
-    rst.classList.toggle('hidden', !st.q && !Object.values(st.f).some(Boolean));
+    rst.classList.toggle('hidden', !st.q && !Object.values(st.f).some(Boolean) && !Object.keys(st.cf).length);
     pager.innerHTML = view.length > st.shown ? `<span>מוצגות ${nf0.format(st.shown)} מתוך ${nf0.format(view.length)} – גוללים למטה להמשך</span><div class="btns"><button class="btn sm" data-more="1">הצג עוד</button><button class="btn sm" data-all="1">הצג הכל</button></div>` : '';
   }
   q.addEventListener('input', () => { st.q = q.value; st.shown = CHUNK; apply(); });
-  rst.addEventListener('click', () => { st.q = ''; q.value = ''; st.f = {}; el.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); st.shown = CHUNK; apply(); });
+  rst.addEventListener('click', () => { st.q = ''; q.value = ''; st.f = {}; st.cf = {}; el.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); st.shown = CHUNK; apply(); });
   el.addEventListener('input', e => { if (!e.target.matches('input[data-f]')) return; st.f[e.target.dataset.f] = e.target.value.trim(); st.shown = CHUNK; apply(); });
   el.addEventListener('change', e => { if (e.target.matches('input[data-f]')) return; const i = e.target.dataset.f; if (i != null) { st.f[i] = e.target.value; st.shown = CHUNK; apply(); } });
-  thead.addEventListener('click', e => { const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; st.dir = st.sort === k ? -st.dir : (cols.find(c => c.k === k).t === 'text' || !cols.find(c => c.k === k).t ? 1 : -1); st.sort = k; apply(); });
+  thead.addEventListener('click', e => { const xb = e.target.closest('[data-xf]'); if (xb) { e.stopPropagation(); if (XF_POP && XF_POP._k === xb.dataset.xf) { xfClose(); return; } xfOpen(xb.closest('th'), xb.dataset.xf); XF_POP._k = xb.dataset.xf; return; } const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; st.dir = st.sort === k ? -st.dir : (cols.find(c => c.k === k).t === 'text' || !cols.find(c => c.k === k).t ? 1 : -1); st.sort = k; apply(); });
   pager.addEventListener('click', e => { if (e.target.dataset.all) { st.shown = view.length; render(); } else if (e.target.dataset.more) { st.shown += CHUNK; render(); } });
   const more = () => { if (view.length > st.shown) { st.shown += CHUNK; render(); } };
   const wrap = $('.tbl-wrap', el);
@@ -1168,6 +1225,10 @@ function hbars(host, items, {fmt = money, color = 'var(--s1)', total} = {}) {
 const SERIES = () => [css('--s1'), css('--s2'), css('--s3'), css('--s4')];
 
 const TSTATE = {};
+let XF_POP = null;
+function xfClose() { if (XF_POP) { XF_POP.remove(); XF_POP = null; } }
+document.addEventListener('mousedown', e => { if (XF_POP && !XF_POP.contains(e.target) && !e.target.closest('[data-xf]')) xfClose(); });
+addEventListener('hashchange', xfClose);
 const CHUNK = 300;
 const atDay = s => { const d = new Date(s); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const atTime = s => new Date(s).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
