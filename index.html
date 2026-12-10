@@ -750,11 +750,15 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .nt-card:hover .nt-foot{opacity:1}
 .nt-del:hover{color:#b42318}
 .dt-side{display:none}
-.modal .box.mv-box,.modal .box.bk-box{width:min(1150px,96vw);max-width:96vw;max-height:92vh;overflow:auto}
+.modal .box.mv-box{width:min(1150px,96vw);max-width:96vw;max-height:92vh;overflow:auto}.modal .box.bk-box{width:min(1450px,97vw);max-width:96vw;max-height:92vh;overflow:auto}
 .mv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mv-head h3{margin:0}
 .bk-wrap{overflow:auto;max-height:60vh;border:1px solid var(--border-2);border-radius:8px}
 .bk-t{border-collapse:collapse;width:100%;table-layout:fixed}.bk-t th{position:sticky;top:0;background:var(--surface-2);font-size:12px;padding:6px;border:1px solid var(--border);z-index:1}
 .bk-t td{border:1px solid var(--border);padding:0}
+.bk-t .bk-dc{display:none}.bk-t.bk-dcon .bk-dc{display:table-cell}.bk-t th.bk-dc{background:#efe3c8}
+.bk-t td.bk-st{text-align:center;font-size:13px;font-weight:700;color:var(--muted);background:var(--surface-2)}.bk-t tr.bk-err td.bk-st{color:var(--crit-ink)}.bk-t tr.bk-warn td.bk-st{color:#9a6b00}
+.bk-info{margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}.bk-info.err{background:#fdecec;color:var(--crit-ink);font-weight:600}.bk-info.warn{background:#fff8e1;color:#7a5600}.bk-info.ok{background:#e9f5e9;color:var(--good-ink)}.bk-t tr.bk-warn td{background:#fff8e1}.bk-t tr.bk-warn td.bk-n{background:#f5e2a8}.bk-t tr.bk-ok td.bk-st{color:var(--good-ink)}
+body:has(.bk-box) .nt-fab{display:none}details.bk-legend summary{cursor:pointer}details.bk-legend>div{margin-top:4px}
 .bk-t tr.bk-err td{background:#fdecec}.bk-t tr.bk-err td.bk-n{background:#f6c9c9;color:var(--crit-ink);font-weight:700}.bk-t tr.bk-ok td.bk-n{background:#dcefdc;color:var(--good-ink)}
 .bk-legend{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-bottom:8px}.bk-t td.bk-n{width:34px;text-align:center;color:var(--muted);font-size:12px;background:var(--surface-2)}
 .bk-t input{width:100%;min-width:0;box-sizing:border-box;border:0;padding:6px 7px;font:inherit;background:transparent;color:var(--ink)}.bk-t input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
@@ -867,8 +871,11 @@ aside.side .brand img{width:50px!important;height:44px!important}
         <div class="gresults hidden" id="gres"></div>
       </div>
       <div class="addwrap">
+        <button class="btn primary bk-top" data-add="cashBulk" title="הזנה של כל דבר: תרומה, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה…">📋 הזנה</button>
         <button class="btn add-btn" id="addBtn" aria-haspopup="true">＋ חדש</button>
         <div class="menu hidden" id="addMenu">
+          <button data-add="cashBulk">📋 הזנה – כמו אקסל (כל סוג, שורה או כמה)</button>
+          <hr>
           <button data-add="call">📞 תיעוד שיחה</button>
           <button data-add="donation">₪ תרומה (מזומן / שק)</button>
           <button data-add="commitment">📝 התחייבות</button>
@@ -876,7 +883,6 @@ aside.side .brand img{width:50px!important;height:44px!important}
           <hr>
           <button data-add="cashIn">⬇ הכנסת מזומן</button>
           <button data-add="cashOut">⬆ הוצאת מזומן</button>
-          <button data-add="cashBulk">📋 הזנה מרובה – סיכום פרויקט (כמה שורות ביחד)</button>
           <button data-add="invoice">🧾 חשבונית / דרישת תשלום</button>
           <button data-add="invoiceFile">📤 העלאת חשבוניות מקובץ (PDF)</button>
         </div>
@@ -2600,7 +2606,7 @@ function bankForm(x) {
     onSubmit: async v => { const r = await api.update('bank', x.id, v); applyRows('bank', r); },
   });
 }
-const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), cashBulk: () => bulkCashForm(), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
+const ADD = {call: () => callForm(), donation: () => donationForm(), commitment: () => commitmentForm(), donor: () => donorForm(), cashIn: () => cashForm('in'), cashOut: () => cashForm('out'), cashBulk: () => bulkCashForm(), bulkNewd: () => bulkCashForm('newd'), bulkDon: () => bulkCashForm('don'), bulkCom: () => bulkCashForm('com'), invoice: () => invoiceForm(), invoiceFile: () => pickInvoiceFiles()};
 const resolveFailed = async f => { const r = await api.update('failed_charges', f.id, {resolved: true, resolved_at: new Date().toISOString()}); applyRows('failed_charges', r); toast('סומן כטופל ✓'); };
 const markPaid = async i => { const r = await api.update('invoices', i.id, {status: 'שולם', paid_date: today()}); applyRows('invoices', r); toast('סומן כשולם ✓'); };
 
@@ -2675,7 +2681,7 @@ routes.today = v => {
       ${items.length ? `<ul class="todo-list">${items.slice(0, lim).map(rowFn).join('')}</ul>${items.length > lim ? `<a href="#" class="more" data-expand="${id}">הצג את כל ה-${nf0.format(items.length)} ↓</a>` : ''}` : `<div class="allclear">✓ ${opts.empty || 'אין משימות'}</div>`}</div>`;
   };
   const callBtn = id => `<button class="btn sm" data-call="${id}">📞 שיחה</button>`;
-  v.innerHTML = head('לטיפול היום', new Intl.DateTimeFormat('he-IL', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}).format(new Date()), `<div class="page-actions">${addBtn('call', '📞 תיעוד שיחה')}${addBtn('donation', '₪ תרומה')}${addBtn('commitment', '📝 התחייבות')}</div>`) + `
+  v.innerHTML = head('לטיפול היום', new Intl.DateTimeFormat('he-IL', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}).format(new Date()), `<div class="page-actions">${addBtn('cashBulk', '📋 הזנה')}${addBtn('call', '📞 תיעוד שיחה')}${addBtn('donation', '₪ תרומה')}${addBtn('commitment', '📝 התחייבות')}</div>`) + `
   ${(() => { const c = monthChecklist(true); return c.done < c.total ? `<a class="mc-line" href="#dash">✅ סגירת חודש ${ymLabel(c.ym)}: ${c.done}/${c.total} בוצעו – לרשימה ←</a>` : ''; })()}
   <div class="todo-grid">
     ${sec('rem', '⏰ תזכורות להתקשר', T.reminders, c => `<li><div class="main"><b>${donorLink(c.donor_id)}</b><small><span class="${c.next_date < t ? 'over' : ''}">${c.next_date < t ? 'באיחור · ' : ''}${fdate(c.next_date)}</span> · ${esc(c.result || '')}${c.notes ? ' · ' + esc(c.notes) : ''}</small></div><div class="acts">${callBtn(c.donor_id)}</div></li>`, {empty: 'אין תזכורות להיום'})}
@@ -3037,7 +3043,7 @@ routes.donors = v => {
   v.onclick = null;
   const y0 = D.years[0], y1 = y0 - 1;
   const miss = missingDonors();
-  v.innerHTML = head('תורמים', `${nf0.format(D.donorList.length)} תורמים · לחיצה על שורה פותחת כרטיס תורם`, addBtn('donor', '👤 תורם חדש')) +
+  v.innerHTML = head('תורמים', `${nf0.format(D.donorList.length)} תורמים · לחיצה על שורה פותחת כרטיס תורם`, `<div class="page-actions">${addBtn('bulkNewd', '📋 הזנה – תורמים חדשים')}${addBtn('donor', '👤 תורם חדש')}</div>`) +
     iptSection() + similarSection() + (miss.length ? `<details class="fold"><summary>⚠ צריך לפתוח כרטיס תורם – התרומות שלהם כבר בתרומות, רק בלי כרטיס <b>${nf0.format(miss.length)}</b> <span class="muted" style="font-weight:400">${money(sum(miss, m => m.paid))}</span></summary><div class="note" id="missNote" style="margin:10px 16px"></div><div id="tMiss"></div></details>` : '') + '<div id="t"></div>';
   if (miss.length) {
     for (const m of miss) m.sug = suggestDonor(m.name, {phone: m.phone, city: m.city});
@@ -3118,7 +3124,7 @@ routes.donor = (v, id) => {
   const f = (l, val) => val ? `<div><small>${esc(l)}</small>${val}</div>` : '';
   const ex = d.extra || {};
   v.innerHTML = `<div class="page-head"><div><a href="#donors">→ חזרה לתורמים</a></div><div class="page-actions">
-      <button class="btn primary" data-act="call">📞 תיעוד שיחה</button><button class="btn" data-act="don">₪ תרומה</button><button class="btn" data-act="com">📝 התחייבות</button><button class="btn" data-act="edit">✏ עריכה</button><button class="btn" data-act="merge" title="אותו אדם פתוח בשני כרטיסים">🔗 איחוד עם כרטיס אחר</button><button class="btn" data-act="marks" title="סימונים לסינון ברשימת עבודה (V, דירוג וכו׳)">🏷 סימונים</button><button class="btn" data-act="renum" title="להחליף למספר התורם (קוד אי פי טי) מתוכנת הסליקה">🔢 מספר תורם</button><button class="btn" data-act="special" title="יארצייט / יום הולדת – תזכורת יום לפני">🕯 יארצייט / יום הולדת</button></div></div>
+      <button class="btn primary" data-act="bulk">📋 הזנה</button><button class="btn primary" data-act="call">📞 תיעוד שיחה</button><button class="btn" data-act="don">₪ תרומה</button><button class="btn" data-act="com">📝 התחייבות</button><button class="btn" data-act="edit">✏ עריכה</button><button class="btn" data-act="merge" title="אותו אדם פתוח בשני כרטיסים">🔗 איחוד עם כרטיס אחר</button><button class="btn" data-act="marks" title="סימונים לסינון ברשימת עבודה (V, דירוג וכו׳)">🏷 סימונים</button><button class="btn" data-act="renum" title="להחליף למספר התורם (קוד אי פי טי) מתוכנת הסליקה">🔢 מספר תורם</button><button class="btn" data-act="special" title="יארצייט / יום הולדת – תזכורת יום לפני">🕯 יארצייט / יום הולדת</button></div></div>
   <div class="card"><div class="profile">
     <div class="avatar">${esc(((d.family || d.n || '').match(/[א-תA-Za-z]/) || ['?'])[0])}</div>
     <div style="flex:1;min-width:200px"><h2>${esc([d.title, d.n].filter(Boolean).join(' '))}</h2>
@@ -3148,7 +3154,7 @@ routes.donor = (v, id) => {
     <button data-t="fail">עסקאות שנכשלו<span class="c"> ${fails.length}</span></button>
   </div><div id="dT"></div>`;
   v.onclick = e => { const sd = e.target.closest('[data-specdel]'); if (sd) { e.preventDefault(); const L = [...(d.extra?.dates || [])]; L.splice(+sd.dataset.specdel, 1); saveSpecials(d, L); return; }
-    const b = e.target.closest('[data-act]'); if (!b) return; ({call: () => callForm({donor_id: d.id}), don: () => donationForm({donor_id: d.id}), com: () => commitmentForm({donor_id: d.id}), edit: () => donorForm(d), merge: () => mergeDialog(d), renum: () => renumDialog(d), marks: () => marksForm(d), special: () => specialForm(d)})[b.dataset.act](); };
+    const b = e.target.closest('[data-act]'); if (!b) return; ({bulk: () => bulkCashForm('', {donor: d.id}), call: () => callForm({donor_id: d.id}), don: () => donationForm({donor_id: d.id}), com: () => commitmentForm({donor_id: d.id}), edit: () => donorForm(d), merge: () => mergeDialog(d), renum: () => renumDialog(d), marks: () => marksForm(d), special: () => specialForm(d)})[b.dataset.act](); };
   const draw = () => {
     if (!dons.length) { $('#dChart').innerHTML = '<div class="empty">אין תרומות רשומות</div>'; return; }
     const first = dons[dons.length - 1].d, [fy, fm] = [+first.slice(0, 4), +first.slice(5, 7)], [ly, lm] = [+D.lastDate.slice(0, 4), +D.lastDate.slice(5, 7)];
@@ -3267,7 +3273,7 @@ const cityWhy = r => {
 };
 routes.donations = v => {
   v.onclick = null;
-  v.innerHTML = head('תרומות', 'תרומות שנגבו – מתוכנת הסליקה ומהזנה ידנית · לחיצה על שורה לעריכה', addBtn('donation', '₪ תרומה חדשה')) + '<div id="t"></div>';
+  v.innerHTML = head('תרומות', 'תרומות שנגבו – מתוכנת הסליקה ומהזנה ידנית · לחיצה על שורה לעריכה', `<div class="page-actions">${addBtn('bulkDon', '📋 הזנה')}${addBtn('donation', '₪ תרומה חדשה')}</div>`) + '<div id="t"></div>';
   DataTable($('#t'), {id: 'donations', rows: D.donations, sort: 'd', exportName: 'תרומות', onRow: donationForm,
     filters: [{k: 'card', label: 'כרטיס תורם', get: r => r.donor_id ? 'יש כרטיס' : r.extra?.needs_card ? 'צריך לפתוח כרטיס' : 'בלי תורם'}, {k: 'y', label: 'שנה'}, {k: 'm', label: 'חודש', values: MONTHS.map((_, i) => i + 1)}, {k: 'campaign', label: 'מבצע'}, {k: 'method', label: 'אמצעי'}, {k: 'country', label: 'ארץ'}, {k: 'city_', label: 'ישוב', typed: true, get: cityWhy}, {k: 'src', label: 'מקור', get: r => SRC[r.source] || r.source}],
     cols: donationCols()});
@@ -3276,7 +3282,7 @@ routes.commits = v => {
   v.onclick = null;
   // התחייבות ששולמה כבר נספרת בתרומות – כאן רק מה שעוד פתוח
   const rows = D.commits.filter(c => c.state !== 'שולם'), open = D.todo.openCommits;
-  v.innerHTML = head('התחייבויות', 'התחייבויות שעוד לא שולמו · התחייבות שסומנה "שולם" עוברת לתרומות · לחיצה על שורה לעריכה', addBtn('commitment', '📝 התחייבות חדשה')) + `
+  v.innerHTML = head('התחייבויות', 'התחייבויות שעוד לא שולמו · התחייבות שסומנה "שולם" עוברת לתרומות · לחיצה על שורה לעריכה', `<div class="page-actions">${addBtn('bulkCom', '📋 הזנה')}${addBtn('commitment', '📝 התחייבות חדשה')}</div>`) + `
     <div class="grid kpis">${kpi('התחייבויות פתוחות', nf0.format(open.length), money(sum(open, c => c.total)))}${kpi('סה״כ ברשימה', nf0.format(rows.length), money(sum(rows, c => c.total)))}</div>
     <div class="grid g2 mt"><div class="card"><div class="hd"><h3>לפי מגבית</h3><span class="hint">10 המובילות</span></div><div class="bd" id="cC"></div></div>
     <div class="card"><div class="hd"><h3>לפי אופן התרמה</h3></div><div class="bd" id="cM"></div></div></div><div class="mt" id="t"></div>`;
@@ -3549,7 +3555,7 @@ let finTab = 'summary';
 routes.finance = (v, tab) => {
   v.onclick = null;
   finTab = tab || finTab;
-  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('cashBulk', '📋 הזנה מרובה')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
+  v.innerHTML = head('כספים', `בנק עד ${fdate(D.bank[0]?.d)} · מזומן · חשבוניות`, `<div class="page-actions">${addBtn('cashIn', '⬇ הכנסת מזומן')}${addBtn('cashOut', '⬆ הוצאת מזומן')}${addBtn('cashBulk', '📋 הזנה')}${addBtn('invoice', '🧾 חשבונית / תשלום')}${addBtn('invoiceFile', '📤 העלאת חשבוניות (PDF)')}</div>`) + `
     <div class="subtabs" id="fTabs">
       <button data-t="summary">סיכום</button><button data-t="bank">תנועות בנק<span class="c"> ${D.bank.length}</span></button>
       <button data-t="cin">הכנסות מזומן<span class="c"> ${D.cashIn.length}</span></button><button data-t="cout">הוצאות מזומן<span class="c"> ${D.cashOut.length}</span></button>
@@ -5763,7 +5769,7 @@ routes.today = v => {
     ${sel.rows.length || sel.extra ? `<div class="tl"><div class="th"><span>${sel.head[0]}</span><span>${sel.head[1]}</span><span>${sel.head[2]}</span><span></span></div>${sel.extra || ''}${sel.rows.slice(0, lim).map(sel.row).join('')}</div>
       ${sel.rows.length > lim ? `<a href="#" class="more" data-expand="t_${sel.k}">הצג את כל ה-${nf0.format(sel.rows.length)} ↓</a>` : ''}` : `<div class="allclear">✓ אין כאן כלום – הכל טופל</div>`}`;
   v.innerHTML = head('לטיפול היום', `${new Intl.DateTimeFormat('he-IL', {weekday: 'long', timeZone: 'UTC'}).format(new Date(t + 'T12:00:00Z'))}, ${hLabel(t)} · ${fdate(t)}`,
-      `<div class="page-actions"><button class="btn primary" data-newtask>+ משימה</button>${addBtn('cashBulk', '📋 הזנה מרובה')}${addBtn('call', '+ תיעוד שיחה')}${addBtn('donation', '+ תרומה')}</div>`) + `
+      `<div class="page-actions"><button class="btn primary" data-newtask>+ משימה</button>${addBtn('cashBulk', '📋 הזנה')}${addBtn('call', '+ תיעוד שיחה')}${addBtn('donation', '+ תרומה')}</div>`) + `
     <div class="fxstrip"><b>📌 הערות נעוצות:</b>${fx.map(n => `<a href="#notes" class="fx-n">${esc(n.title || String(n.body || '').split('\n')[0] || (n.items || []).map(i => i.text).slice(0, 2).join(', ')).slice(0, 70)}${(n.items || []).length ? ` <small>(${(n.items || []).filter(i => !i.done).length} לסימון)</small>` : ''}</a>`).join('') || '<span class="muted" style="background:none">אין – נועצים הערה ב-📌</span>'}<a href="#notes" class="muted" style="margin-inline-start:auto">כל ההערות ←</a></div>
     <div class="tiles">${TILES.map(x => `<button type="button" class="${cls(x)}${x.k === TODAY_SEL ? ' sel' : ''}" data-tile="${x.k}"><span class="tn">${x.show || nf0.format(x.n)}</span><span class="tl1">${esc(x.label)}</span><span class="tl2">${esc(x.sub || '')}</span></button>`).join('')}</div>
     <div class="today-main">
@@ -6078,89 +6084,195 @@ function campaignDialog(r) {
 /* =========================================================
    הזנה מרובה – טבלה כמו אקסל: הקלדה שורה אחרי שורה, או הדבקה מאקסל
    ========================================================= */
-function bulkCashForm(defType) {
-  const TYPES = ['תרומה', 'התחייבות', 'הוצאה (מזומן)', 'הכנסה (מזומן)', 'שיחה / מעקב', 'משימה', 'הערה'];
-  const SYN = {'תרומה': 0, 'תרומות': 0, 'התחייבות': 1, 'התחייבויות': 1, 'הוצאה': 2, 'הוצאות': 2, 'הוצאה (מזומן)': 2, 'הוצאת מזומן': 2, 'הכנסה': 3, 'הכנסה (מזומן)': 3, 'הכנסת מזומן': 3, 'שיחה': 4, 'מעקב': 4, 'שיחה / מעקב': 4, 'הו"ק נעצר': 4, 'הו״ק נעצר': 4, 'משימה': 5, 'הערה': 6};
-  const NEED = {0: ['donor', 'amount'], 1: ['donor', 'amount'], 2: ['amount'], 3: ['amount'], 4: ['donor'], 5: ['detail'], 6: ['detail']};
-  const COLS = [{k: 'type', l: 'לאן לשייך', w: 125, list: 'bkType'}, {k: 'd', l: 'תאריך', w: 118, t: 'date'}, {k: 'donor', l: 'תורם (שם או מס׳)', w: 180, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 80, t: 'num'},
-    {k: 'camp', l: 'מגבית / פעילות', w: 130, list: 'bkAct'}, {k: 'method', l: 'אמצעי תשלום / שולם ל', w: 120, list: 'bkMet'}, {k: 'detail', l: 'פירוט / הערה', w: 160}, {k: 'next', l: '⏰ תאריך תזכורת', w: 122, t: 'date'}];
+function bulkCashForm(defType, preset) {
+  // כל סוג שורה: מפתח, שם, מה חובה
+  const T = [
+    ['don', 'תרומה'], ['com', 'התחייבות'], ['newd', 'תורם חדש'], ['upd', 'השלמת פרטי תורם'], ['call', 'שיחה / מעקב'], ['rem', 'תזכורת'],
+    ['task', 'משימה'], ['dnote', 'הערה בכרטיס תורם'], ['note', 'הערה'], ['out', 'הוצאה (מזומן)'], ['in', 'הכנסה (מזומן)']];
+  const TYPES = T.map(t => t[1]), KEY = Object.fromEntries(T.map(t => [t[1], t[0]])), NAME = Object.fromEntries(T);
+  const SYN = {'תרומות': 'don', 'התחייבויות': 'com', 'תורם': 'newd', 'תורם חדש': 'newd', 'כרטיס חדש': 'newd', 'עדכון': 'upd', 'עדכון פרטים': 'upd', 'השלמה': 'upd', 'השלמת פרטים': 'upd',
+    'שיחה': 'call', 'מעקב': 'call', 'הו"ק נעצר': 'call', 'הו״ק נעצר': 'call', 'תזכורת': 'rem', 'תזכורות': 'rem', 'משימות': 'task', 'הערה לתורם': 'dnote', 'הערה בכרטיס': 'dnote', 'הערות': 'note',
+    'הוצאה': 'out', 'הוצאות': 'out', 'הוצאת מזומן': 'out', 'הכנסה': 'in', 'הכנסות': 'in', 'הכנסת מזומן': 'in'};
+  const NEED = {don: ['donor', 'amount'], com: ['donor', 'amount'], newd: ['name'], upd: ['donor', 'dcol'], call: ['donor'], rem: ['who'], task: ['detail'], dnote: ['donor', 'detail'], note: ['detail'], out: ['amount'], in: ['amount']};
+  const DC = [{k: 'city', l: 'ישוב', w: 95, list: 'bkCity'}, {k: 'phone', l: 'טלפון', w: 105, dir: 1}, {k: 'address', l: 'כתובת', w: 120}, {k: 'tz', l: 'ת״ז', w: 95, dir: 1}, {k: 'ipt', l: 'קוד IPT', w: 75, dir: 1}, {k: 'father', l: 'שם האב', w: 95}];
+  const COLS = [{k: 'type', l: 'סוג השורה', w: 150, list: 'bkType'}, {k: 'd', l: 'תאריך', w: 118, t: 'date'}, {k: 'donor', l: 'תורם (שם או מס׳)', w: 175, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 78, t: 'num'},
+    {k: 'camp', l: 'מגבית / פעילות', w: 120, list: 'bkAct'}, {k: 'method', l: 'אמצעי תשלום / שולם ל / תוצאת שיחה', w: 130, list: 'bkMet'}, {k: 'detail', l: 'פירוט / הערה', w: 170},
+    {k: 'next', l: '⏰ תאריך תזכורת', w: 118, t: 'date'}, {k: 'time', l: 'שעה', w: 88, t: 'time'}, ...DC.map(c => ({...c, dc: 1}))];
   let n = 15;
-  const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? TYPES[3] : defType === 'out' ? TYPES[2] : '';
+  const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? NAME.in : defType === 'out' ? NAME.out : NAME[defType] || (TYPES.includes(defType) ? defType : '');
   const m = document.createElement('div'); m.className = 'modal';
-  const rowHtml = i => `<tr data-row="${i}"><td class="bk-n">${i + 1}</td>${COLS.map(c => `<td><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `type="date"${c.k === 'd' ? ` value="${today()}"` : ''}` : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`).join('')}</tr>`;
+  const inp = (i, c) => `<td${c.dc ? ' class="bk-dc"' : ''}><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `type="date"${c.k === 'd' ? ` value="${today()}"` : ''}` : c.t === 'time' ? 'type="time"' : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : c.dir ? 'dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`;
+  const rowHtml = i => `<tr data-row="${i}"><td class="bk-n">${i + 1}</td><td class="bk-st" data-st="${i}"></td>${COLS.map(c => inp(i, c)).join('')}</tr>`;
   const donorOpts = D.donorList.map(d => `<option value="${esc(d.n)} · ${d.id}">${esc(d.city || '')}</option>`).join('');
   const acts = uniq(['פרטי', ...activities(), ...uniqVals(S.donations, 'campaign'), ...uniqVals(S.commitments, 'campaign')]);
-  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה מרובה – מסיכום פרויקט</h3><small class="muted">כל שורה = פתק אחד. בעמודה הראשונה בוחרים לאן לשייך (תרומה, התחייבות, הוצאה, שיחה / מעקב לדוגמה הו״ק שנעצר…). Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל בתא הראשון.</small></div>
-      <div class="row" style="margin:0"><button class="btn" data-mvclose>✕</button></div></div>
-    <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist>
-    <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniq([...METHODS, ...uniqVals(S.cash, 'method')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
-    <div class="bk-legend"><b>מה נדרש בכל סוג:</b> תרומה / התחייבות – תורם + סכום · הוצאה / הכנסה – סכום (פעילות "פרטי" נרשמת ב"פרטי") · שיחה / מעקב – תורם · משימה / הערה – פירוט<br><b>⏰ תאריך תזכורת</b> – אפשר בכל שורה: עם תורם → תזכורת על התורם (תקפוץ ב"לטיפול היום" באותו יום), בלי תורם → משימה ביומן באותו תאריך</div>
-    <div class="bk-wrap"><table class="bk-t"><thead><tr><th style="width:34px">#</th>${COLS.map(c => `<th style="width:${c.w}px">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
+  const tw0 = 34 + COLS.filter(c => !c.dc).reduce((s, c) => s + c.w, 0) + 30, tw1 = tw0 + DC.reduce((s, c) => s + c.w, 0);
+  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה – כמו אקסל</h3><small class="muted">כל שורה = דבר אחד: תרומה, התחייבות, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה… בוחרים בעמודה הראשונה. Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל.</small></div>
+      <div class="row" style="margin:0"><button class="btn" data-bkdc>👤 פרטי תורם (ישוב, טלפון, ת״ז…)</button><button class="btn" data-mvclose>✕</button></div></div>
+    <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist><datalist id="bkCity">${uniqVals(S.donors, 'city').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
+    <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniq([...METHODS, ...RESULTS, ...uniqVals(S.cash, 'method')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
+    <details class="bk-legend"><summary><b>מה כותבים בכל סוג</b> (לחיצה לפתיחה)</summary>
+      <div><b>תרומה / התחייבות</b> – תורם + סכום. <b>תורם חדש</b> – שם (משפחה ואז פרטי) + פרטים בעמודות "פרטי תורם". אם כתבתם סכום – נרשמת גם תרומה. האתר בודק קודם אם התורם כבר קיים (לפי קוד, ת״ז, טלפון, או שם + ישוב) – אם כן, רק משלים פרטים חסרים בכרטיס הקיים, בלי כפילות. בלי קוד IPT מקבל מספר זמני (900001 ומעלה).<br>
+      <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום (פעילות "פרטי" נרשמת ב"פרטי").<br>
+      <b>⏰ תאריך תזכורת</b> – אפשר בכל שורה: עם תורם → תזכורת על התורם ב"לטיפול היום", בלי תורם → משימה ביומן. תורם חדש שמופיע בכמה שורות – כותבים אותו שם בדיוק, וכל השורות יתחברו אליו.</div></details>
+    <div class="bk-wrap"><table class="bk-t" style="min-width:${tw0}px"><thead><tr><th style="width:34px">#</th><th style="width:30px" title="מצב השורה">✓</th>${COLS.map(c => `<th style="width:${c.w}px"${c.dc ? ' class="bk-dc"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
+    <div class="bk-info" data-bkinfo>עומדים על שורה – כאן יופיע מה יקרה איתה</div>
     <div class="row sp mt"><div class="row" style="margin:0"><button class="btn" data-bkmore>+ עוד 10 שורות</button><span class="muted" data-bksum></span></div><button class="btn primary" data-bksave>שמירת הכל</button></div></div>`;
   document.body.appendChild(m);
-  const tb = $('tbody', m), cell = (r, c) => $(`input[data-r="${r}"][data-c="${c}"]`, m);
+  const tb = $('tbody', m), tbl = $('.bk-t', m), cell = (r, c) => $(`input[data-r="${r}"][data-c="${c}"]`, m);
+  const showDc = on => { tbl.classList.toggle('bk-dcon', on); tbl.style.minWidth = (on ? tw1 : tw0) + 'px'; $('[data-bkdc]', m).classList.toggle('primary', on); };
   const num = s => +String(s || '').replace(/[₪$,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
   const toIso = s => { s = String(s || '').trim(); let x; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if ((x = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/))) return `${x[3].length === 2 ? '20' + x[3] : x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; return ''; };
-  const typeOf = s => { s = String(s || '').trim(); return s in SYN ? SYN[s] : TYPES.findIndex(t => t.startsWith(s) && s); };
-  const donorOf = s => {
+  const toTime = s => { const x = String(s || '').trim().match(/^(\d{1,2})[:.]?(\d{2})$/); return x && +x[1] < 24 && +x[2] < 60 ? `${x[1].padStart(2, '0')}:${x[2]}` : ''; };
+  const typeOf = s => { s = String(s || '').trim(); if (!s) return null; if (KEY[s]) return KEY[s]; if (SYN[s]) return SYN[s]; const t = TYPES.find(t => t.startsWith(s)); return t ? KEY[t] : null; };
+  const tzN = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+  const nameKey = s => donorSkel(s).sort().join(' ') || String(s).trim();
+  const exact = s => {
     s = String(s || '').trim(); if (!s) return null;
-    let x = s.match(/·\s*(\d+)\s*$/) || s.match(/^(\d+)$/); if (x && D.donors.has(+x[1])) return D.donors.get(+x[1]);
+    const x = s.match(/·\s*(\d+)\s*$/) || s.match(/^(\d+)$/); if (x && D.donors.has(+x[1])) return D.donors.get(+x[1]);
     const L = D.donorList.filter(d => d.n === s); return L.length === 1 ? L[0] : null;
   };
-  const filled = i => ['donor', 'amount', 'detail'].some(c => cell(i, c).value.trim());
-  const check = i => {
-    const tr = $(`tr[data-row="${i}"]`, m); if (!filled(i)) { tr.classList.remove('bk-err', 'bk-ok'); tr.title = ''; return null; }
-    const ti = typeOf(cell(i, 'type').value), errs = [];
-    if (ti < 0) errs.push('לא נבחר לאן לשייך');
-    else for (const k of NEED[ti]) { if (k === 'donor' && !donorOf(cell(i, 'donor').value)) errs.push(cell(i, 'donor').value.trim() ? 'התורם לא זוהה – בוחרים מהרשימה' : 'חסר תורם'); if (k === 'amount' && !num(cell(i, 'amount').value)) errs.push('חסר סכום'); if (k === 'detail' && !cell(i, 'detail').value.trim()) errs.push('חסר פירוט'); }
-    tr.classList.toggle('bk-err', !!errs.length); tr.classList.toggle('bk-ok', !errs.length); tr.title = errs.join(' · ');
-    return errs.length ? errs : ti;
+  // בדיקת כפילות לתורם חדש: קוד IPT, ת״ז, טלפון, ואז שם + ישוב (שם זהה בישוב אחר = אדם אחר, אלא אם טלפון / ת״ז זהים)
+  const findDup = (name, v) => {
+    const ipt = +String(v.ipt || '').replace(/\D/g, ''); if (ipt && D.donors.has(ipt)) return {d: D.donors.get(ipt), why: 'אותו קוד'};
+    const tz = tzN(v.tz); if (tz.length >= 5) { const d = D.donorList.find(d => tzN(donorTz(d)) === tz); if (d) return {d, why: 'אותה ת״ז'}; }
+    const ph = phone9(v.phone); if (ph.length >= 9) { const d = D.donorList.find(d => phone9(d.phone) === ph || phone9(d.phone2) === ph); if (d) return {d, why: 'אותו טלפון'}; }
+    const same = D.donorList.filter(d => sameName2(d.n, name)); if (!same.length) return null;
+    const ck = campKey(v.city || ''), inCity = ck ? same.filter(d => !d.city || campKey(d.city) === ck) : same;
+    if (inCity.length === 1) return {d: inCity[0], why: ck ? 'אותו שם ואותו ישוב' : 'אותו שם'};
+    if (inCity.length > 1) return {many: inCity.length};
+    return null;
   };
-  const sumUp = () => { const c = {}; let bad = 0; for (let i = 0; i < n; i++) { const r = check(i); if (r == null) continue; if (Array.isArray(r)) bad++; else c[TYPES[r]] = (c[TYPES[r]] || 0) + 1; }
-    $('[data-bksum]', m).innerHTML = Object.entries(c).map(([t, k]) => `${k} ${t}`).join(' · ') + (bad ? ` <b style="color:var(--crit-ink)">· ${bad} שורות עם בעיה (מסומנות באדום – מעבר עם העכבר מסביר)</b>` : ''); };
+  const filled = i => ['donor', 'amount', 'detail', ...DC.map(c => c.k)].some(c => cell(i, c).value.trim());
+  const dvals = i => Object.fromEntries(DC.map(c => [c.k, cell(i, c.k).value.trim()]));
+  // ניתוח כל השורות: מי תורם חדש (כדי ששורות אחרות באותו שם יתחברו אליו)
+  let plan = [];
+  const analyze = () => {
+    const newBy = new Map(); plan = [];
+    const order = [...Array(n).keys()].sort((a, b) => (typeOf(cell(b, 'type').value) === 'newd') - (typeOf(cell(a, 'type').value) === 'newd') || a - b);
+    for (const i of order) {
+      const tr = $(`tr[data-row="${i}"]`, m), st = $(`[data-st="${i}"]`, m);
+      if (!filled(i)) { tr.classList.remove('bk-err', 'bk-ok', 'bk-warn'); tr.title = ''; st.textContent = ''; plan[i] = null; continue; }
+      const k = typeOf(cell(i, 'type').value), g = c => cell(i, c).value.trim(), errs = [], P = {i, k, info: ''};
+      if (!k) errs.push('לא נבחר סוג השורה');
+      else {
+        const raw = g('donor'), v = dvals(i);
+        if (k === 'newd') {
+          if (!raw || exact(raw) && /·\s*\d+$|^\d+$/.test(raw)) { if (!raw) errs.push('חסר שם'); else { P.dn = exact(raw); P.fill = true; P.info = `קיים כבר (${P.dn.id}) – ישלים רק פרטים חסרים`; } }
+          else if (newBy.has(nameKey(raw))) { P.ref = newBy.get(nameKey(raw)); P.fill = true; P.info = `אותו תורם כמו שורה ${P.ref.i + 1}`; }
+          else { const dup = findDup(raw, v);
+            if (dup && dup.many) errs.push(`יש ${dup.many} תורמים בשם הזה – בוחרים מהרשימה, או מוסיפים ישוב / טלפון`);
+            else if (dup) { P.dn = dup.d; P.fill = true; P.info = `קיים כבר: ${dup.d.n} · ${dup.d.id} (${dup.why}) – ישלים רק פרטים חסרים`; }
+            else { const ipt = +String(v.ipt || '').replace(/\D/g, ''); P.isNew = true; P.name = raw; P.ipt = ipt || null; P.info = ipt ? `כרטיס חדש – קוד ${ipt}` : 'כרטיס חדש – מספר זמני'; newBy.set(nameKey(raw), P); } }
+        } else if (raw) {
+          P.dn = exact(raw);
+          if (!P.dn && newBy.has(nameKey(raw))) { P.ref = newBy.get(nameKey(raw)); P.info = `תורם חדש משורה ${P.ref.i + 1}`; }
+        }
+        const hasD = P.dn || P.ref;
+        for (const q of NEED[k]) {
+          if (q === 'donor' && !hasD) errs.push(raw ? 'התורם לא זוהה – בוחרים מהרשימה, או מוסיפים שורת "תורם חדש"' : 'חסר תורם');
+          if (q === 'amount' && !num(g('amount'))) errs.push('חסר סכום');
+          if (q === 'detail' && !g('detail')) errs.push('חסר פירוט');
+          if (q === 'dcol' && !Object.values(v).some(Boolean)) errs.push('אין פרטים להשלמה (עמודות "פרטי תורם")');
+          if (q === 'who') { if (raw && !hasD) errs.push('התורם לא זוהה – בוחרים מהרשימה'); else if (!hasD && !g('detail')) errs.push('חסר תורם או פירוט'); }
+        }
+        if (k === 'upd' && P.ref) errs.push('זה תורם חדש מהטבלה – את הפרטים כותבים בשורת "תורם חדש" שלו');
+        if (k !== 'newd' && k !== 'upd' && raw && !hasD && !NEED[k].includes('donor') && k !== 'rem') errs.push('התורם לא זוהה – בוחרים מהרשימה או מוחקים');
+        if (v.tz && tzN(v.tz).length < 5) errs.push('ת״ז לא תקינה');
+        if (k === 'newd' && P.isNew && P.ipt && P.ipt > TEMP_FROM) errs.push('קוד IPT לא תקין');
+      }
+      P.errs = errs; plan[i] = P;
+      tr.classList.toggle('bk-err', !!errs.length); tr.classList.toggle('bk-warn', !errs.length && !!P.fill); tr.classList.toggle('bk-ok', !errs.length && !P.fill);
+      P.msg = errs.length ? '✕ ' + errs.join(' · ') : '✓ ' + (P.info || NAME[k]); st.textContent = errs.length ? '✕' : P.fill ? '⚠' : '✓'; tr.title = P.msg;
+    }
+    return plan;
+  };
+  const sumUp = () => { analyze(); const c = {}; let bad = 0; for (const P of plan) { if (!P) continue; if (P.errs.length) bad++; else c[NAME[P.k]] = (c[NAME[P.k]] || 0) + 1; }
+    $('[data-bksum]', m).innerHTML = Object.entries(c).map(([t, k]) => `${k} ${t}`).join(' · ') + (bad ? ` <b style="color:var(--crit-ink)">· ${bad} שורות עם בעיה (באדום – עומדים עליהן לראות מה חסר)</b>` : ''); info(); };
+  let cur = 0;
+  const info = () => { const P = plan[cur], el = $('[data-bkinfo]', m); el.className = 'bk-info' + (P ? P.errs.length ? ' err' : P.fill ? ' warn' : ' ok' : '');
+    el.textContent = P ? `שורה ${cur + 1}: ${P.msg}` : `שורה ${cur + 1}: ריקה`; };
+  m.addEventListener('focusin', e => { const t = e.target.closest('input[data-r]'); if (t && +t.dataset.r !== cur) { cur = +t.dataset.r; info(); } });
   const addRows = k => { tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); n += k; };
-  m.addEventListener('change', sumUp); m.addEventListener('input', e => { if (e.target.closest('tr.bk-err,tr.bk-ok')) sumUp(); });
+  const autoDc = () => { if (!tbl.classList.contains('bk-dcon') && [...m.querySelectorAll('input[data-c="type"]')].some(x => ['newd', 'upd'].includes(typeOf(x.value)))) showDc(true); };
+  m.addEventListener('change', () => { autoDc(); sumUp(); }); m.addEventListener('input', e => { if (e.target.closest('tr.bk-err,tr.bk-ok,tr.bk-warn')) sumUp(); });
   m.addEventListener('paste', e => {
     const t = e.target.closest('input[data-r]'); if (!t) return;
     const txt = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(txt)) return;
     e.preventDefault();
     const lines = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n'), r0 = +t.dataset.r, c0 = COLS.findIndex(c => c.k === t.dataset.c);
     if (r0 + lines.length > n) addRows(r0 + lines.length - n + 2);
-    lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = COLS[c0 + j]; if (!c) return; const inp = cell(r0 + i, c.k); v = v.trim();
-      inp.value = c.t === 'date' ? (toIso(v) || inp.value) : c.t === 'num' ? String(num(v) || '') : c.k === 'donor' ? (donorOf(v) ? `${donorOf(v).n} · ${donorOf(v).id}` : v) : c.k === 'type' && typeOf(v) >= 0 ? TYPES[typeOf(v)] : v; }));
-    sumUp(); toast(`הודבקו ${lines.length} שורות`);
+    lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = COLS[c0 + j]; if (!c) return; const el = cell(r0 + i, c.k); v = v.trim();
+      el.value = c.t === 'date' ? (toIso(v) || el.value) : c.t === 'time' ? toTime(v) : c.t === 'num' ? String(num(v) || '') : c.k === 'donor' ? (exact(v) ? `${exact(v).n} · ${exact(v).id}` : v) : c.k === 'type' && typeOf(v) ? NAME[typeOf(v)] : v; }));
+    if (c0 + lines[0].split('\t').length > COLS.findIndex(c => c.dc)) showDc(true);
+    autoDc(); sumUp(); toast(`הודבקו ${lines.length} שורות`);
   });
   m.addEventListener('keydown', e => { const t = e.target.closest('input[data-r]'); if (!t || e.key !== 'Enter') return; e.preventDefault(); const r = +t.dataset.r + 1; if (r >= n) addRows(5); cell(r, t.dataset.c).focus(); });
   const close = () => m.remove();
+  // השלמת פרטים בלבד: ממלא שדות ריקים, לא דורס
+  const fillPatch = (d, v) => {
+    const p = {};
+    for (const k of ['city', 'address', 'father']) if (v[k] && !String(d[k] || '').trim()) p[k] = v[k];
+    if (v.phone) { const ph = phone9(v.phone); if (ph !== phone9(d.phone) && ph !== phone9(d.phone2)) { if (!String(d.phone || '').trim()) p.phone = v.phone; else if (!String(d.phone2 || '').trim()) p.phone2 = v.phone; } }
+    const tz = tzN(v.tz); if (tz && !donorTz(d)) { const ex = {...(d.extra || {})}; ex.id_number = tz; ex.nd_ids = [...new Set([...(ex.nd_ids || []), tz])]; p.extra = ex; }
+    return p;
+  };
   m.addEventListener('click', async e => {
     if (e.target === m || e.target.closest('[data-mvclose]')) { if (!$('[data-bksum]', m).textContent || confirm('לסגור בלי לשמור?')) close(); return; }
+    if (e.target.closest('[data-bkdc]')) { showDc(!tbl.classList.contains('bk-dcon')); return; }
     if (e.target.closest('[data-bkmore]')) { addRows(10); return; }
     const sv = e.target.closest('[data-bksave]'); if (!sv) return;
-    const out = {donations: [], commitments: [], cash: [], private_ledger: [], calls: [], tasks: [], notes: []}; let bad = 0;
-    for (let i = 0; i < n; i++) {
-      const ti = check(i); if (ti == null) continue; if (Array.isArray(ti)) { bad++; continue; }
-      const g = c => cell(i, c).value.trim(), dn = donorOf(g('donor')), amount = num(g('amount')), d = g('d') || today(), det = g('detail') || null, camp = g('camp') || null, met = g('method') || null, next = g('next') || null;
-      if (ti === 0) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met, notes: det, donor_name: dn.n, city: dn.city || null, country: dn.country || null, source: 'manual'});
-      if (ti === 1) out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dn.n, city: dn.city || null, phone: dn.phone || null});
-      if (ti === 2 && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: det});
-      else if (ti === 2 || ti === 3) out.cash.push({kind: ti === 2 ? 'out' : 'in', d, amount, activity: camp, name: ti === 2 ? met : (dn ? dn.n : met), method: ti === 3 ? met : null, detail: det});
-      if (ti === 4) out.calls.push({donor_id: dn.id, result: 'מסיכום', notes: det, next_date: next});
-      if (ti === 5) out.tasks.push({title: det, d: next || d, notes: dn ? `${dn.n} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: new Date().toISOString()});
-      if (next && ti !== 1 && ti !== 4 && ti !== 5) { const what = [TYPES[ti].replace(/ \(.*\)/, ''), amount ? money(amount) : '', camp, det].filter(Boolean).join(' · ');
-        if (dn) out.calls.push({donor_id: dn.id, result: 'תזכורת', notes: what, next_date: next}); else out.tasks.push({title: 'תזכורת: ' + what, d: next, notes: null, donor_id: null, remind_min: 30, updated_at: new Date().toISOString()}); }
-      if (ti === 6) out.notes.push({title: dn ? dn.n : null, body: det, items: [], pinned: false, updated_at: new Date().toISOString()});
-    }
-    const total = Object.values(out).reduce((s, a) => s + a.length, 0);
-    if (bad) { toast(`${bad} שורות מסומנות באדום – צריך לתקן לפני שמירה`, true); return; }
-    if (!total) { toast('אין שורות לשמירה', true); return; }
+    analyze();
+    const rows = plan.filter(Boolean), bad = rows.filter(P => P.errs.length).length;
+    if (bad) { const P = rows.find(P => P.errs.length); cell(P.i, 'type').focus(); cur = P.i; info(); toast(`${bad} שורות מסומנות באדום – צריך לתקן לפני שמירה`, true); return; }
+    if (!rows.length) { toast('אין שורות לשמירה', true); return; }
     sv.disabled = true;
+    const cnt = {}; const add = (l, k = 1) => cnt[l] = (cnt[l] || 0) + k;
     try {
-      for (const [t, rows] of Object.entries(out)) if (rows.length) applyRowsQuiet(t, await api.insert(t, rows));
+      // 1. תורמים חדשים והשלמות – קודם, כדי שהשורות האחרות יקבלו מספר
+      let nid = tempId();
+      for (const P of rows.filter(P => P.k === 'newd' && P.isNew)) {
+        const v = dvals(P.i), parts = P.name.replace(/\s+/g, ' ').split(' '), ttl = ['הר"ר', 'הרה"ח', 'הרב', "ר'", 'ר׳', 'מר'].includes(parts[0]) ? parts.shift() : null;
+        const id = P.ipt || nid++, tz = tzN(v.tz);
+        const row = {id, title: ttl, family: parts[0], first_name: parts.slice(1).join(' ') || null, name: parts.join(' '), city: v.city || null, address: v.address || null, phone: v.phone || null, father: v.father || null, ...(tz ? {extra: {id_number: tz, nd_ids: [tz]}} : {})};
+        applyRowsQuiet('donors', await api.insert('donors', [row])); P.id = id; add('תורמים חדשים');
+        try { await linkSameName(id); } catch (ex) { console.warn(ex); }
+      }
+      for (const P of rows.filter(P => P.k === 'newd' && P.ref)) P.id = P.ref.id;
+      const idOf = P => P.dn ? P.dn.id : P.ref ? P.ref.id : P.id || null;
+      for (const P of rows.filter(P => (P.k === 'newd' || P.k === 'upd') && P.dn)) {
+        const d = S.donors.find(x => x.id === P.dn.id), patch = d && fillPatch(d, dvals(P.i));
+        if (patch && Object.keys(patch).length) { applyRowsQuiet('donors', await api.update('donors', d.id, patch)); add('השלמות פרטים'); }
+      }
+      const dnOf = P => { const id = idOf(P); return id ? S.donors.find(x => x.id === id) || D.donors.get(id) : null; };
+      // 2. כל השאר
+      const out = {donations: [], commitments: [], cash: [], private_ledger: [], calls: [], tasks: [], notes: []};
+      const now = () => new Date().toISOString(), tEnd = t => { if (!t) return null; const [h, mi] = t.split(':').map(Number); return String(Math.min(23, h + 1)).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); };
+      for (const P of rows) {
+        const i = P.i, k = P.k, g = c => cell(i, c).value.trim(), dn = dnOf(P), amount = num(g('amount')), d = g('d') || today(), det = g('detail') || null, camp = g('camp') || null, met = g('method') || null, next = g('next') || null, tm = g('time') || null;
+        const dname = dn ? (dn.n || dn.name) : null;
+        if (k === 'don' || (k === 'newd' && amount)) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met || 'מזומן', notes: det, donor_name: dname, city: dn.city || null, country: dn.country || null, source: 'manual'});
+        if (k === 'com') out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dname, city: dn.city || null, phone: dn.phone || null});
+        if (k === 'out' && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: det});
+        else if (k === 'out' || k === 'in') out.cash.push({kind: k, d, amount, activity: camp, name: k === 'out' ? met : (dname || met), method: k === 'in' ? met : null, detail: det});
+        if (k === 'call') out.calls.push({donor_id: dn.id, result: met || 'מסיכום', notes: det, next_date: next});
+        if (k === 'rem') { const when = next || d; if (dn) out.calls.push({donor_id: dn.id, result: 'תזכורת', notes: det, next_date: when}); else out.tasks.push({title: det, d: when, t: tm, t_end: tEnd(tm), notes: null, donor_id: null, remind_min: 30, updated_at: now()}); }
+        if (k === 'task') out.tasks.push({title: det, d: next || d, t: tm, t_end: tEnd(tm), notes: dn ? `${dname} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: now()});
+        if (k === 'note') out.notes.push({title: dn ? dname : null, body: det, items: [], pinned: false, updated_at: now()});
+        if (k === 'dnote') { const cur = S.donors.find(x => x.id === dn.id); const txt = `${fdate(d)}: ${det}`;
+          applyRowsQuiet('donors', await api.update('donors', dn.id, {notes: cur && String(cur.notes || '').trim() ? cur.notes + '\n' + txt : txt})); add('הערות בכרטיס'); }
+        if (next && !['com', 'call', 'task', 'rem'].includes(k)) { const what = [NAME[k].replace(/ \(.*\)/, ''), amount ? money(amount) : '', camp, det].filter(Boolean).join(' · ');
+          if (dn) out.calls.push({donor_id: dn.id, result: 'תזכורת', notes: what, next_date: next}); else out.tasks.push({title: 'תזכורת: ' + what, d: next, t: tm, t_end: tEnd(tm), notes: null, donor_id: null, remind_min: 30, updated_at: now()}); }
+      }
+      const LBL = {donations: 'תרומות', commitments: 'התחייבויות', cash: 'מזומן', private_ledger: 'פרטי', calls: 'שיחות ותזכורות', tasks: 'משימות', notes: 'הערות'};
+      for (const [t, rs] of Object.entries(out)) if (rs.length) { applyRowsQuiet(t, await api.insert(t, rs)); add(LBL[t], rs.length); }
+      if (out.calls.length) await reload('calls');
       close(); refresh();
-      toast(`נשמרו ${total} שורות ✓ ` + [['donations', 'תרומות'], ['commitments', 'התחייבויות'], ['cash', 'מזומן'], ['private_ledger', 'פרטי'], ['calls', 'מעקב'], ['tasks', 'משימות'], ['notes', 'הערות']].filter(([t]) => out[t].length).map(([t, l]) => `${out[t].length} ${l}`).join(' · '));
-    } catch (ex) { toast('שגיאה: ' + ex.message + ' – שורות שכבר נשמרו נשארו', true); sv.disabled = false; }
+      toast(`נשמר ✓ ` + Object.entries(cnt).map(([l, k]) => `${k} ${l}`).join(' · '));
+    } catch (ex) { toast('שגיאה: ' + ex.message + ' – מה שכבר נשמר נשאר. כדאי לסגור ולבדוק לפני ששומרים שוב', true); sv.disabled = false; }
   });
-  cell(0, def ? 'donor' : 'type').focus();
+  if (preset && preset.donor) { const d = D.donors.get(+preset.donor); if (d) cell(0, 'donor').value = `${d.n} · ${d.id}`; }
+  if (def === NAME.newd || def === NAME.upd) showDc(true);
+  cell(0, !def ? 'type' : preset?.donor ? 'amount' : 'donor').focus();
 }
 
 /* מסך מלא של טבלה – Esc לסגירה, חצים למעבר בין שורות; מעבר לדף אחר סוגר */
