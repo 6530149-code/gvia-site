@@ -692,6 +692,51 @@ nav.tabs a.nav-maint{margin-top:auto;opacity:.8;font-size:13px}
 .tk-note{background:#e8eefb;color:#20365f}
 .tk-side .bd .tk{margin-bottom:6px}
 .tk-rep{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--border);font-size:13.5px}
+/* ===== חלונית יומן בצד + שבוע בפתקים ===== */
+.dy-top{background:linear-gradient(135deg,#6e1616,#a8322a);color:#fff;border:0}
+.dy-panel{position:fixed;top:0;left:0;bottom:0;width:min(430px,100vw);z-index:45;background:var(--surface);box-shadow:8px 0 30px rgba(60,20,0,.22);border-right:3px solid var(--gold);display:flex;flex-direction:column;transform:translateX(-105%);transition:transform .22s ease}
+.dy-panel.open{transform:none}
+body.dy-open .nt-fab{display:none}
+.dy-h{padding:12px 14px 12px;background:linear-gradient(135deg,#6e1616,#a8322a);color:#fff}
+.dy-t{display:flex;align-items:center;gap:8px}.dy-t b{font-size:18px;flex:1}
+.dy-x{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;cursor:pointer;text-decoration:none}
+.dy-q{margin-top:10px;background:#fff;border-radius:12px;padding:8px 10px;color:#231a17}
+.dy-q textarea{width:100%;box-sizing:border-box;border:0;outline:0;resize:none;font:inherit;font-size:14px;background:transparent;color:inherit}
+.dy-qr{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.dy-got{flex:1;font-size:12px;color:#5c4f49;min-width:120px}
+.dy-got i{font-style:normal;background:#f3ece0;border-radius:999px;padding:1px 7px;margin-inline-start:3px;white-space:nowrap;display:inline-block;margin-top:2px}
+.dy-strip{display:flex;gap:3px;padding:8px 8px;border-bottom:1px solid var(--border);align-items:center}
+.dy-strip button{flex:1;border:0;background:none;border-radius:10px;padding:4px 0;font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;line-height:1.25}
+.dy-strip button b{display:block;font-size:16px;color:var(--ink)}
+.dy-strip button.td b{color:var(--accent)}
+.dy-strip button.on{background:var(--accent);color:#fff}.dy-strip button.on b{color:#fff}
+.dy-strip .dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin:2px auto 0}
+.dy-strip .ar{flex:0 0 26px;font-size:18px}
+.dy-bd{flex:1;overflow-y:auto;padding:8px 12px 14px}
+.dy-sec{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 2px 6px}
+.dy-c{display:flex;gap:8px;align-items:flex-start;border-radius:11px;padding:8px 10px;margin-bottom:6px;font-size:13.5px;color:#2a2320;border:1px solid rgba(0,0,0,.05)}
+.dy-c.done{opacity:.55}.dy-c.done .dy-w{text-decoration:line-through}
+.dy-c .nt-circle{margin-top:1px}
+.dy-tm{font-size:12.5px;white-space:nowrap;margin-top:1px}
+.dy-w{flex:1;color:inherit;text-decoration:none;min-width:0}.dy-w small{display:block;color:#6b5f55;font-size:12px;margin-top:1px}
+.dy-b{font-size:11.5px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:7px;padding:2px 7px;white-space:nowrap;color:#2a2320;text-decoration:none}
+.dy-now{border-top:2px solid #d6304e;position:relative;margin:10px 0 12px}.dy-now span{position:absolute;right:0;top:-10px;background:#d6304e;color:#fff;font-size:10.5px;border-radius:6px;padding:1px 6px}
+.dy-empty{color:var(--muted);font-size:13px;padding:10px 4px}
+.dy-bd .nt-card{margin-bottom:8px}
+.dy-ft{padding:8px 12px;border-top:1px solid var(--border);background:var(--surface-2);font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dy-ft label{display:flex;gap:5px;align-items:center;cursor:pointer}
+@media print{.dy-panel{display:none!important}}
+.wk-cards{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:10px;overflow-x:auto}
+.wk-day{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px;min-height:420px;display:flex;flex-direction:column;gap:6px}
+.wk-day.today{border:2px solid var(--gold);background:color-mix(in srgb,#fff8e6 60%,var(--surface))}
+.wk-day.over{outline:2px dashed var(--accent)}
+.wk-dh{text-align:center;padding:2px 0 7px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:13px}.wk-dh b{display:block;font-size:18px}.wk-dh small{color:var(--muted)}
+.wk-day .dy-c{font-size:12.5px;padding:7px 8px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center}
+.wk-day .dy-c .dy-w{grid-column:1/-1}
+.tk-wrap.wk{grid-template-columns:1fr}.tk-wrap.wk .tk-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tk-wrap.wk .tk-side .mt{margin-top:0}.tk-wrap.wk .tk-side .hint{grid-column:1/-1}
+.wk-day .dy-c[draggable=true]{cursor:grab}
+.wk-add{margin-top:auto;border:1px dashed var(--border-2);background:none;border-radius:10px;padding:6px;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.wk-add:hover{color:var(--accent);border-color:var(--accent)}
 /* ===== יארצייטים ===== */
 .ev-wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
 @media (max-width:1100px){.ev-wrap{grid-template-columns:1fr}}
@@ -871,6 +916,7 @@ aside.side .brand img{width:50px!important;height:44px!important}
         <div class="gresults hidden" id="gres"></div>
       </div>
       <div class="addwrap">
+        <button class="btn dy-top" id="dyBtn" type="button" title="יומן: מה יש היום, מחר ובכל יום – והוספה מהירה במילים">📅 יומן</button>
         <button class="btn primary bk-top" data-add="cashBulk" title="הזנה של כל דבר: תרומה, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה…">📋 הזנה</button>
         <button class="btn add-btn" id="addBtn" aria-haspopup="true">＋ חדש</button>
         <div class="menu hidden" id="addMenu">
@@ -1612,6 +1658,7 @@ function refresh(keep = true) {
   route(keep);
   try { evPopupOnce(); } catch (ex) { console.warn(ex); }
   try { notesFab(); } catch (ex) { console.warn(ex); }
+  try { diaryInit(); } catch (ex) { console.warn(ex); }
 }
 
 /* רשימות "לטיפול היום" – מחושבות אוטומטית */
@@ -5644,24 +5691,183 @@ async function toggleTaskDone(id, iso) {
 function taskForm(x = {}) {
   const isNew = !x.id;
   openForm({title: isNew ? 'משימה חדשה' : 'עריכת משימה', sub: 'בלי תאריך = נכנסת לרשימת "משימות בלי תאריך". בלי שעה = כל היום. משימה עם שעה – יגיע מייל תזכורת לפני (ולטלפון דרך אפליקציית ג׳ימייל).',
-    values: {title: x.title || '', d: x.d || '', t: x.t || '', te: x.t_end || '', rem: remLbl(isNew ? 30 : x.remind_min), repeat: REP_LBL[x.repeat || ''], donor: x.donor_id || null, notes: x.notes || ''},
+    values: {title: x.title || '', d: x.d || '', t: x.t || '', te: x.t_end || '', rem: remLbl(isNew ? 30 : x.remind_min), repeat: REP_LBL[x.repeat || ''], donor: x.donor_id || null, notes: x.notes || '', color: (NOTE_COLORS.find(c => c[0] === (x.color || '')) || NOTE_COLORS[0])[1]},
     fields: [{k: 'title', label: 'מה צריך לעשות', req: true, full: true}, {k: 'd', label: 'תאריך', t: 'date'}, {k: 't', label: 'משעה', t: 'time'}, {k: 'te', label: 'עד שעה', t: 'time'}, {k: 'rem', label: 'תזכורת במייל (למשימה עם שעה)', t: 'list', opts: REMIND.map(r => r[1])},
-      {k: 'repeat', label: 'חוזרת', t: 'list', opts: REPEATS.map(r => r[1])}, {k: 'donor', label: 'קשור לתורם (לא חובה)', t: 'donor'}, {k: 'notes', label: 'הערות', t: 'textarea'}],
+      {k: 'repeat', label: 'חוזרת', t: 'list', opts: REPEATS.map(r => r[1])}, {k: 'donor', label: 'קשור לתורם (לא חובה)', t: 'donor'}, {k: 'color', label: 'צבע ביומן', t: 'list', opts: NOTE_COLORS.map(c => c[1])}, {k: 'notes', label: 'הערות', t: 'textarea'}],
     onChange: (k, F) => { if (k === 't' && F.get('t') && !F.get('te')) { const [h, m] = F.get('t').split(':').map(Number); F.set('te', String(Math.min(23, h + 1)).padStart(2, '0') + ':' + String(m).padStart(2, '0')); } },
     onSubmit: async v => {
       if (v.te && v.t && v.te <= v.t) throw new Error('"עד שעה" צריך להיות אחרי "משעה"');
       const rep = (REPEATS.find(r => r[1] === v.repeat) || ['', ''])[0] || null;
       if (rep && !v.d) throw new Error('משימה חוזרת צריכה תאריך התחלה');
       const rm = REMIND.find(r => r[1] === v.rem);
-      const row = {title: v.title, d: v.d || null, t: v.t || null, t_end: v.t ? (v.te || null) : null, remind_min: rm ? rm[0] : 30, repeat: rep, donor_id: v.donor || null, notes: v.notes || null, updated_at: new Date().toISOString()};
+      const row = {title: v.title, d: v.d || null, t: v.t || null, t_end: v.t ? (v.te || null) : null, remind_min: rm ? rm[0] : 30, repeat: rep, donor_id: v.donor || null, notes: v.notes || null, color: (NOTE_COLORS.find(c => c[1] === v.color) || NOTE_COLORS[0])[0] || null, updated_at: new Date().toISOString()};
       try { applyRows('tasks', isNew ? await api.insert('tasks', [row]) : await api.update('tasks', x.id, row)); }
       catch (ex) { throw new Error(/tasks|schema cache/i.test(ex.message) ? 'צריך להריץ קודם את עדכון 24' : ex.message); }
     },
     onDelete: isNew ? null : async () => { await api.remove('tasks', x.id); applyRows('tasks', [x], true); }});
 }
-const taskItemHtml = (it, iso, compact, span) => `<div class="tk ${it.kind === 'call' ? 'call' : ''}${it.done ? ' done' : ''}${span ? ' sp' : ''}" title="${esc((it.t ? it.t + (it.te ? '–' + it.te : '') + ' ' : '') + it.title)}">
+const taskItemHtml = (it, iso, compact, span) => `<div class="tk ${it.kind === 'call' ? 'call' : ''}${it.done ? ' done' : ''}${span ? ' sp' : ''}"${it.x?.color ? ` style="background:${esc(it.x.color)}"` : ''} title="${esc((it.t ? it.t + (it.te ? '–' + it.te : '') + ' ' : '') + it.title)}">
   ${it.kind === 'task' ? `<input type="checkbox" data-taskdone="${it.id}" data-day="${iso}"${it.done ? ' checked' : ''} aria-label="בוצע">` : '<span class="tk-ic">📞</span>'}
   <a href="#" ${it.kind === 'task' ? `data-task="${it.id}"` : `data-callrem="${it.c.id}"`}>${span ? `<b class="tt">${esc(it.title)}</b>${it.t ? `<small dir="ltr">${esc(it.t)}${it.te ? '–' + esc(it.te) : ''}</small>` : ''}` : `${it.t ? `<b dir="ltr">${esc(it.t)}${it.te ? '–' + esc(it.te) : ''}</b> ` : ''}${esc(it.title)}`}${it.x?.repeat && !compact ? ' <small class="muted">↻</small>' : ''}</a></div>`;
+/* ---------- כרטיס ביומן (חלונית הצד + שבוע בפתקים) ---------- */
+const DY_DEF = {task: '#dfeaf7', call: '#fde7cc', rep: '#e3f0d8', ev: '#f3efe8', note: '#fff4c2'};
+function dyCard(it, iso, drag) {
+  const col = it.kind === 'call' ? DY_DEF.call : it.x?.color || (it.x?.repeat ? DY_DEF.rep : DY_DEF.task);
+  const sub = it.kind === 'call' ? [it.c.result, it.c.notes].filter(Boolean).join(' · ') : it.donor_id ? dname(it.donor_id) : '';
+  return `<div class="dy-c${it.done ? ' done' : ''}" style="background:${esc(col)}"${drag && it.kind === 'task' && !it.x?.repeat ? ` draggable="true" data-wkdrag="${it.id}"` : ''}>
+    ${it.kind === 'task' ? `<input type="checkbox" class="nt-circle" data-taskdone="${it.id}" data-day="${iso}"${it.done ? ' checked' : ''} aria-label="בוצע">` : '<span>📞</span>'}
+    ${it.t ? `<b class="dy-tm" dir="ltr">${esc(it.t)}${it.te && !drag ? '–' + esc(it.te) : ''}</b>` : ''}
+    <a href="#" class="dy-w" ${it.kind === 'task' ? `data-task="${it.id}"` : `data-callrem="${it.c.id}"`}>${it.x?.repeat ? '🔁 ' : ''}${esc(it.title)}${sub ? `<small>${esc(String(sub).slice(0, 90))}</small>` : ''}</a>
+    ${it.donor_id && !drag ? `<a class="dy-b" href="#donor/${it.donor_id}">כרטיס</a>` : ''}</div>`;
+}
+const dyEvCard = x => `<a class="dy-c" style="background:${x.t === 'note' ? DY_DEF.note : DY_DEF.ev}" href="${x.t === 'note' ? '#cal' : '#prep'}"><span>${itemIcon(x)}</span><span class="dy-w">${esc(String(x.title).slice(0, 80))}<small>${esc(x.kind)}</small></span></a>`;
+
+/* שבוע: עמודה לכל יום, הכל כפתקים צבעוניים; גוררים משימה ליום אחר */
+function wkCardsHtml(per, t) {
+  const wk = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'];
+  return `<section class="wk-cards">${per.map(p => { const hp = hparts(p.iso);
+    return `<div class="wk-day${p.iso === t ? ' today' : ''}" data-wkday="${p.iso}">
+      <div class="wk-dh" data-tday="${p.iso}">${wk[dow(p.iso)]}${p.iso === t ? ' · היום' : ''}<b>${+p.iso.slice(8)}</b><small>${HDAYS[hp.day - 1]} ${HM_HE[hp.month]}</small></div>
+      ${p.ev.map(dyEvCard).join('')}${p.notes.map(dyEvCard).join('')}
+      ${p.items.map(it => dyCard(it, p.iso, true)).join('')}
+      <button class="wk-add" data-wkadd="${p.iso}">+ להוסיף</button></div>`; }).join('')}</section>`;
+}
+function wkDrag(v) {
+  let id = null;
+  v.ondragstart = e => { const c = e.target.closest?.('[data-wkdrag]'); id = c ? c.dataset.wkdrag : null; if (id) e.dataTransfer.effectAllowed = 'move'; };
+  v.ondragover = e => { const d = id && e.target.closest('[data-wkday]'); if (!d) return; e.preventDefault(); v.querySelectorAll('.wk-day.over').forEach(x => x !== d && x.classList.remove('over')); d.classList.add('over'); };
+  v.ondragleave = e => { const d = e.target.closest('[data-wkday]'); if (d && !d.contains(e.relatedTarget)) d.classList.remove('over'); };
+  v.ondrop = async e => {
+    const d = id && e.target.closest('[data-wkday]'); if (!d) return; e.preventDefault(); d.classList.remove('over');
+    const x = (S.tasks || []).find(k => String(k.id) === String(id)); id = null;
+    if (!x || x.d === d.dataset.wkday) return;
+    try { applyRows('tasks', await api.update('tasks', x.id, {d: d.dataset.wkday, updated_at: new Date().toISOString()})); toast('הועבר ל-' + fdate(d.dataset.wkday) + ' ✓'); } catch (ex) { toast(ex.message, true); }
+  };
+}
+
+/* ---------- הבנת משפט: "מחר 10:00 להתקשר לכהן" ---------- */
+const DY_WD = {'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5, 'א': 0, 'ב': 1, 'ג': 2, 'ד': 3, 'ה': 4, 'ו': 5};
+let DY_FAM = null, DY_FAM_N = 0;
+function dyFindDonor(words) {
+  const L = S.donors || [];
+  if (!DY_FAM || DY_FAM_N !== L.length) { DY_FAM = new Map(); DY_FAM_N = L.length; for (const d of L) { const f = String(d.family || '').trim(); if (f.length >= 2) (DY_FAM.get(f) || DY_FAM.set(f, []).get(f)).push(d); } }
+  for (let i = 0; i < words.length; i++) {
+    for (const w of [words[i], words[i].replace(/^(ל|ש|ו|מ|עם)/, '')]) {
+      if (w.length < 3) continue;
+      const c = DY_FAM.get(w); if (!c) continue;
+      if (c.length === 1) return c[0];
+      const nx = words[i + 1], pv = words[i - 1];
+      const f = c.filter(d => d.first_name && (d.first_name.split(' ')[0] === nx || d.first_name.split(' ')[0] === pv));
+      if (f.length === 1) return f[0];
+    }
+  }
+  return null;
+}
+function dyParse(txt, base) {
+  const t0 = today(), lines = String(txt || '').split('\n').map(x => x.trim()).filter(Boolean);
+  let s = ' ' + (lines[0] || '') + ' ';
+  const out = {d: base, t: '', te: '', donor: null, chips: [], notes: lines.slice(1).join('\n') || null};
+  const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
+  let m;
+  if (cut(/\s(?:ב)?מחרתיים(?=\s)/)) { out.d = addDays(t0, 2); out.chips.push('מחרתיים'); }
+  else if (cut(/\s(?:ל|ב)?מחר(?=\s)/)) { out.d = addDays(t0, 1); out.chips.push('מחר'); }
+  else if (cut(/\s(?:ל|ב)?היום(?=\s)/)) { out.d = t0; out.chips.push('היום'); }
+  else if ((m = cut(/\s(?:ב|ל)?יום\s(ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו])['׳]?(?=\s)/))) { const w = DY_WD[m[1]]; out.d = addDays(t0, ((w - dow(t0) + 7) % 7) || 7); out.chips.push('יום ' + m[1]); }
+  else if ((m = cut(/\s(?:ב-?)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/))) {
+    let y = m[3] ? +m[3] : +t0.slice(0, 4); if (y < 100) y += 2000;
+    let iso = `${y}-${String(+m[2]).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
+    if (!m[3] && iso < addDays(t0, -30)) iso = `${y + 1}` + iso.slice(4);
+    if (!isNaN(new Date(iso + 'T12:00:00Z'))) { out.d = iso; out.chips.push(fdate(iso)); }
+  }
+  const hm = (h, mi) => +h <= 23 && +(mi || 0) <= 59 ? String(+h).padStart(2, '0') + ':' + String(+(mi || 0)).padStart(2, '0') : '';
+  if ((m = cut(/\s(?:בשעה\s|משעה\s|ב-?)?(\d{1,2}):(\d{2})(?:\s?(?:-|–|עד)\s?(\d{1,2}):(\d{2}))?(?=\s)/))) { out.t = hm(m[1], m[2]); out.te = m[3] ? hm(m[3], m[4]) : ''; }
+  else if ((m = cut(/\s(?:בשעה|משעה)\s(\d{1,2})(?:\s?(?:-|–|עד)\s?(\d{1,2}))?(?=\s)/))) { out.t = hm(m[1]); out.te = m[2] ? hm(m[2]) : ''; }
+  if (out.t) out.chips.push('🕒 ' + out.t + (out.te ? '–' + out.te : ''));
+  const words = s.trim().split(/\s+/).filter(Boolean);
+  const num = words.map(w => w.replace(/^#/, '')).find(w => /^\d{3,6}$/.test(w) && D.donors.get(+w));
+  out.donor = num ? S.donors.find(d => d.id === +num) || null : dyFindDonor(words);
+  if (num && out.donor) s = s.replace(new RegExp('\\s#?' + num + '(?=\\s)'), ' ');
+  if (out.donor) out.chips.push('👤 ' + (out.donor.name || dname(out.donor.id)) + ' · ' + out.donor.id);
+  out.title = s.replace(/\s+/g, ' ').trim() || lines[0] || '';
+  return out;
+}
+
+/* ---------- חלונית יומן בצד: בכל עמוד, נפתחת לבד בכניסה ---------- */
+let DY_SEL = null, DY_COLOR = '';
+const dyAuto = () => localStorage.getItem('dyAuto') !== '0';
+function diaryOpen(on) {
+  const p = $('#dyPanel'); if (!p) return;
+  p.classList.toggle('open', on); document.body.classList.toggle('dy-open', on);
+  if (on) { diaryDraw(); setTimeout(() => $('#dyIn')?.focus({preventScroll: true}), 60); }
+}
+function diaryInit() {
+  let p = $('#dyPanel');
+  if (p) { if (p.classList.contains('open')) diaryDraw(); return; }
+  p = document.createElement('aside'); p.id = 'dyPanel'; p.className = 'dy-panel'; p.setAttribute('aria-label', 'יומן');
+  p.innerHTML = `<div class="dy-h"><div class="dy-t"><b>📅 יומן</b><a class="dy-x" href="#tasks" data-dyfull>⤢ ליומן המלא</a><button class="dy-x" type="button" data-dyclose aria-label="סגירה">✕</button></div>
+    <div class="dy-q"><textarea id="dyIn" rows="2" placeholder="למשל: מחר 10:00 להתקשר לכהן · 12:00 פגישה עם ר׳ לוי · ביום שני לשלם חשבונית"></textarea>
+      <div class="dy-qr">${NOTE_COLORS.map(c => `<button type="button" class="nt-sw${c[0] === DY_COLOR ? ' on' : ''}" data-dysw="${c[0]}" style="background:${c[0] || '#fff'}" title="${c[1]}" aria-label="${c[1]}"></button>`).join('')}
+        <span class="dy-got" id="dyGot"></span><button class="btn primary sm" type="button" data-dyadd>שמירה</button></div></div></div>
+    <div class="dy-strip" id="dyStrip"></div><div class="dy-bd" id="dyBody"></div>
+    <div class="dy-ft"><label><input type="checkbox" data-dyauto${dyAuto() ? ' checked' : ''}> נפתח לבד כשנכנסים לאתר</label><span>↻ מסונכרן עם יומן גוגל</span></div>`;
+  document.body.append(p);
+  $('#dyBtn')?.addEventListener('click', () => diaryOpen(!p.classList.contains('open')));
+  const inp = $('#dyIn', p), got = $('#dyGot', p);
+  const preview = () => { const v = inp.value.trim(); if (!v) { got.innerHTML = ''; return; } const r = dyParse(v, DY_SEL || today());
+    got.innerHTML = 'הבנתי:' + [r.chips.some(c => /^(מחר|מחרתיים|היום|יום |\d)/.test(c)) ? '' : '📅 ' + (r.d === today() ? 'היום' : fdate(r.d)), ...r.chips].filter(Boolean).map(c => `<i>${esc(c)}</i>`).join(''); };
+  const save = async () => {
+    const v = inp.value.trim(); if (!v) return;
+    const r = dyParse(v, DY_SEL || today());
+    const row = {title: r.title, d: r.d, t: r.t || null, t_end: r.t ? (r.te && r.te > r.t ? r.te : String(Math.min(23, +r.t.slice(0, 2) + 1)).padStart(2, '0') + r.t.slice(2)) : null,
+      remind_min: 30, repeat: null, donor_id: r.donor ? r.donor.id : null, notes: r.notes, color: DY_COLOR || null, updated_at: new Date().toISOString()};
+    try { applyRows('tasks', await api.insert('tasks', [row])); inp.value = ''; got.innerHTML = ''; diaryDraw(); toast(`נוסף ליומן ✓ ${r.d === today() ? 'היום' : fdate(r.d)}${r.t ? ' ' + r.t : ''}`); }
+    catch (ex) { toast(ex.message, true); }
+  };
+  inp.addEventListener('input', preview);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === 'Escape') diaryOpen(false); });
+  p.addEventListener('change', e => { if (e.target.matches('[data-dyauto]')) { localStorage.setItem('dyAuto', e.target.checked ? '1' : '0'); toast(e.target.checked ? 'היומן ייפתח לבד בכניסה' : 'היומן לא ייפתח לבד – פותחים בכפתור 📅 יומן'); } });
+  p.addEventListener('click', async e => {
+    if (e.target.closest('[data-dyclose]')) { diaryOpen(false); return; }
+    if (e.target.closest('[data-dyfull]')) { diaryOpen(false); return; }
+    const sw = e.target.closest('[data-dysw]'); if (sw) { DY_COLOR = sw.dataset.dysw; p.querySelectorAll('[data-dysw]').forEach(b => b.classList.toggle('on', b === sw)); return; }
+    if (e.target.closest('[data-dyadd]')) { save(); return; }
+    const dd = e.target.closest('[data-dyday]'); if (dd) { DY_SEL = dd.dataset.dyday; diaryDraw(); preview(); return; }
+    const nv = e.target.closest('[data-dynav]'); if (nv) { DY_SEL = +nv.dataset.dynav ? addDays(DY_SEL || today(), +nv.dataset.dynav) : today(); diaryDraw(); preview(); return; }
+    if (e.target.closest('[data-dynew]')) { taskForm({d: DY_SEL || today()}); return; }
+    const cb = e.target.closest('[data-taskdone]'); if (cb) { await toggleTaskDone(cb.dataset.taskdone, cb.dataset.day || null); return; }
+    const tk = e.target.closest('[data-task]'); if (tk) { e.preventDefault(); const x = (S.tasks || []).find(k => String(k.id) === tk.dataset.task); if (x) taskForm(x); return; }
+    const cr = e.target.closest('[data-callrem]'); if (cr) { e.preventDefault(); callForm(S.calls.find(c => String(c.id) === cr.dataset.callrem)); return; }
+    if (await notesClick(e, diaryDraw)) return;
+    if (innerWidth < 800 && e.target.closest('a[href^="#"]')) diaryOpen(false);
+  });
+  if (dyAuto() && !sessionStorage.getItem('dyShown')) { sessionStorage.setItem('dyShown', '1'); diaryOpen(true); }
+}
+function diaryDraw() {
+  const p = $('#dyPanel'); if (!p || !p.classList.contains('open')) return;
+  const t = today(); if (!DY_SEL) DY_SEL = t;
+  const sel = DY_SEL, ctx = calCtx(), start = addDays(sel, -dow(sel)), wk = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  $('#dyStrip', p).innerHTML = `<button class="ar" data-dynav="-7" title="שבוע קודם">›</button>${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(start, i), n = tasksForDay(d).filter(x => !x.done).length + dayItems(d, ctx).length;
+    return `<button class="${d === sel ? 'on' : ''}${d === t ? ' td' : ''}" data-dyday="${d}">${d === t ? 'היום' : wk[i]}<b>${+d.slice(8)}</b>${n ? '<i class="dot"></i>' : ''}</button>`; }).join('')}<button class="ar" data-dynav="7" title="שבוע הבא">‹</button>`;
+  const items = tasksForDay(sel), evs = dayItems(sel, ctx);
+  const nowHM = new Date().toTimeString().slice(0, 5);
+  let list = '', nowDone = sel !== t;
+  for (const it of items) {
+    if (!nowDone && it.t && it.t > nowHM) { list += `<div class="dy-now"><span>עכשיו ${nowHM}</span></div>`; nowDone = true; }
+    list += dyCard(it, sel);
+  }
+  if (!nowDone && items.some(x => x.t)) list += `<div class="dy-now"><span>עכשיו ${nowHM}</span></div>`;
+  const tm = addDays(sel, 1), tItems = tasksForDay(tm).filter(x => !x.done), tEv = dayItems(tm, ctx);
+  const late = sel === t ? (S.calls || []).filter(c => !c.done && c.next_date && c.next_date < t).sort((a, b) => b.next_date.localeCompare(a.next_date)) : [];
+  const und = (S.tasks || []).filter(x => !x.d && !x.done), pins = pinnedNotes();
+  const hp = hparts(sel);
+  $('#dyBody', p).innerHTML = `
+    <div class="dy-sec"><span>${sel === t ? 'היום · ' : ''}${esc(wday(sel))} ${HDAYS[hp.day - 1]} ${HM_HE[hp.month]} · ${fdate(sel)}</span>${sel !== t ? '<button class="btn sm" data-dynav="0">← להיום</button>' : ''}<button class="btn sm" data-dynew>+ מלא</button></div>
+    ${evs.map(dyEvCard).join('')}${list || (evs.length ? '' : '<div class="dy-empty">אין כלום ביום הזה. כותבים למעלה ולוחצים Enter.</div>')}
+    ${late.length ? `<div class="dy-sec"><span>📞 שיחות באיחור (${late.length})</span></div>${late.slice(0, 8).map(c => dyCard({kind: 'call', c, title: 'להתקשר: ' + dname(c.donor_id) + ' · מ-' + fdate(c.next_date), donor_id: c.donor_id}, t)).join('')}${late.length > 8 ? `<a class="dy-empty" href="#today">ועוד ${late.length - 8} ב"לטיפול היום" ←</a>` : ''}` : ''}
+    ${tItems.length || tEv.length ? `<div class="dy-sec"><span>${sel === t ? 'מחר' : esc(wday(tm)) + ' ' + fdate(tm)} – כדאי לדעת מראש</span></div>${tEv.map(dyEvCard).join('')}${tItems.map(it => dyCard(it, tm)).join('')}` : ''}
+    ${und.length ? `<div class="dy-sec"><span>בלי תאריך (${und.length})</span></div>${und.slice(0, 10).map(x => dyCard({kind: 'task', x, id: x.id, t: '', title: x.title, done: false, donor_id: x.donor_id}, null)).join('')}` : ''}
+    ${pins.length ? `<div class="dy-sec"><span>📌 הערות מוצמדות</span><a href="#notes" class="muted">כל ההערות ←</a></div>${pins.map(noteCardHtml).join('')}` : ''}`;
+}
 function myDayHtml(iso) {
   const L = tasksForDay(iso), und = (S.tasks || []).filter(x => !x.d && !x.done);
   return `<div class="myday-l">${L.length ? L.map(it => taskItemHtml(it, iso, true)).join('') : '<div class="allclear" style="padding:10px">אין משימות להיום</div>'}</div>
@@ -5693,14 +5899,14 @@ routes.tasks = v => {
       <button class="btn" data-tnav="-1">→ הקודם</button><button class="btn" data-tnav="0">היום</button><button class="btn" data-tnav="1">הבא ←</button>
       <span class="seg"><button class="btn ${TASK_VIEW === 'day' ? 'on' : ''}" data-tview="day">יום</button><button class="btn ${TASK_VIEW === 'week' ? 'on' : ''}" data-tview="week">שבוע</button><a class="btn" href="#cal">חודש</a></span>
       <button class="btn primary" data-newtask>+ משימה</button></div>`) + `
-    <div class="tk-wrap"><section class="card tk-cal" style="--n:${days.length}">
+    <div class="tk-wrap${TASK_VIEW === 'week' ? ' wk' : ''}">${TASK_VIEW === 'week' ? wkCardsHtml(per, t) : `<section class="card tk-cal" style="--n:${days.length}">
       <div class="tk-row tk-head"><span></span>${per.map(p => { const hp = hparts(p.iso); return `<span class="${p.iso === t ? 'today' : ''}" data-tday="${p.iso}">${TASK_VIEW === 'week' ? wk[dow(p.iso)] : wday(p.iso)}<br><b>${+p.iso.slice(8)}</b> <small>${HDAYS[hp.day - 1]} ${HM_HE[hp.month]}</small></span>`; }).join('')}</div>
       <div class="tk-row tk-all"><span class="tk-h">כל היום</span>${per.map(p => `<span class="tk-cell" data-slot="${p.iso}|">
         ${p.ev.length ? `<a class="tk-ev" href="#prep" title="${esc(p.ev.map(x => x.title).join(' · '))}">🕯 ${p.ev.length} ${p.ev.length === 1 ? 'אירוע' : 'אירועים'}</a>` : ''}
         ${p.notes.map(n => `<span class="tk-note">📝 ${esc(String(n.title).slice(0, 40))}</span>`).join('')}
         ${p.items.filter(it => !it.t).map(it => taskItemHtml(it, p.iso)).join('')}</span>`).join('')}</div>
       ${HOURS.map(h => `<div class="tk-row tk-hr"><span class="tk-h">${h}:00</span>${per.map(p => `<span class="tk-cell" data-slot="${p.iso}|${h}:00">${(p.lay[h] || []).map(o => `<div class="tk-span" style="top:${o.top}px;height:${o.h}px;right:${o.l * 100 / o.n}%;width:calc(${100 / o.n}% - 3px)">${taskItemHtml(o.it, p.iso, false, true)}</div>`).join('')}</span>`).join('')}</div>`).join('')}
-    </section>
+    </section>`}
     <aside class="tk-side">
       <div class="card"><div class="hd"><h3>משימות בלי תאריך</h3></div><div class="bd">${und.length ? und.map(x => taskItemHtml({kind: 'task', x, id: x.id, t: '', title: x.title, done: !!x.done}, null)).join('') : '<div class="muted">אין</div>'}</div></div>
       <div class="card mt"><div class="hd"><h3>משימות חוזרות</h3></div><div class="bd">${rep.length ? rep.map(x => `<div class="tk-rep"><a href="#" data-task="${x.id}">${esc(x.title)}</a><small class="muted">${esc(REP_LBL[x.repeat])}${x.t ? ' · ' + esc(x.t) + (x.t_end ? '–' + esc(x.t_end) : '') : ''}</small></div>`).join('') : '<div class="muted">אין. במשימה: "חוזרת" ← כל שבוע / כל חודש…</div>'}</div></div>
@@ -5715,8 +5921,10 @@ routes.tasks = v => {
     const tk = e.target.closest('[data-task]'); if (tk) { e.preventDefault(); taskForm(S.tasks.find(x => String(x.id) === tk.dataset.task)); return; }
     const cr = e.target.closest('[data-callrem]'); if (cr) { e.preventDefault(); callForm(S.calls.find(c => String(c.id) === cr.dataset.callrem)); return; }
     if (e.target.closest('a')) return;
+    const wa = e.target.closest('[data-wkadd]'); if (wa) { taskForm({d: wa.dataset.wkadd}); return; }
     const sl = e.target.closest('[data-slot]'); if (sl && e.target === sl) { const [d, h] = sl.dataset.slot.split('|'); taskForm({d, t: h || ''}); }
   };
+  wkDrag(v);
 };
 
 /* =========================================================
