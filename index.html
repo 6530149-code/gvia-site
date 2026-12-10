@@ -5765,14 +5765,17 @@ function dyFindDonor(words) {
 }
 function dyParse(txt, base) {
   const t0 = today(), lines = String(txt || '').split('\n').map(x => x.trim()).filter(Boolean);
-  let s = ' ' + (lines[0] || '') + ' ';
+  let s = ' ' + (lines[0] || '').replace(/([,.;])(?=\s|$)/g, ' $1 ') + ' ';
   const out = {d: base, t: '', te: '', donor: null, chips: [], notes: lines.slice(1).join('\n') || null};
   const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
   let m;
-  if (cut(/\s(?:ב)?מחרתיים(?=\s)/)) { out.d = addDays(t0, 2); out.chips.push('מחרתיים'); }
+  const nextWk = !!cut(/\s(?:ב|ל)?שבוע\s(?:ה)?בא(?=\s)/);
+  if (!nextWk && (m = cut(/\s(?:ב|ל)?עוד\s(\d+)\sימים(?=\s)/))) { out.d = addDays(t0, +m[1]); out.chips.push('בעוד ' + m[1] + ' ימים'); }
+  else if (!nextWk && cut(/\s(?:ב|ל)?עוד\sשבוע(?=\s)/)) { out.d = addDays(t0, 7); out.chips.push('בעוד שבוע'); }
+  else if (cut(/\s(?:ב)?מחרתיים(?=\s)/)) { out.d = addDays(t0, 2); out.chips.push('מחרתיים'); }
   else if (cut(/\s(?:ל|ב)?מחר(?=\s)/)) { out.d = addDays(t0, 1); out.chips.push('מחר'); }
   else if (cut(/\s(?:ל|ב)?היום(?=\s)/)) { out.d = t0; out.chips.push('היום'); }
-  else if ((m = cut(/\s(?:ב|ל)?יום\s(ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו])['׳]?(?=\s)/))) { const w = DY_WD[m[1]]; out.d = addDays(t0, ((w - dow(t0) + 7) % 7) || 7); out.chips.push('יום ' + m[1]); }
+  else if ((m = cut(/\s(?:ב|ל)?יום\s(ראשון|שני|שלישי|רביעי|חמישי|שישי|[א-ו])['׳]?(?=\s)/))) { const w = DY_WD[m[1]]; out.d = nextWk ? addDays(t0, 7 - dow(t0) + w) : addDays(t0, ((w - dow(t0) + 7) % 7) || 7); out.chips.push((nextWk ? 'שבוע הבא · ' : '') + 'יום ' + m[1]); }
   else if ((m = cut(/\s(?:ב-?)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/))) {
     let y = m[3] ? +m[3] : +t0.slice(0, 4); if (y < 100) y += 2000;
     let iso = `${y}-${String(+m[2]).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
@@ -5782,13 +5785,15 @@ function dyParse(txt, base) {
   const hm = (h, mi) => +h <= 23 && +(mi || 0) <= 59 ? String(+h).padStart(2, '0') + ':' + String(+(mi || 0)).padStart(2, '0') : '';
   if ((m = cut(/\s(?:בשעה\s|משעה\s|ב-?)?(\d{1,2}):(\d{2})(?:\s?(?:-|–|עד)\s?(\d{1,2}):(\d{2}))?(?=\s)/))) { out.t = hm(m[1], m[2]); out.te = m[3] ? hm(m[3], m[4]) : ''; }
   else if ((m = cut(/\s(?:בשעה|משעה)\s(\d{1,2})(?:\s?(?:-|–|עד)\s?(\d{1,2}))?(?=\s)/))) { out.t = hm(m[1]); out.te = m[2] ? hm(m[2]) : ''; }
+  if (nextWk && !out.chips.some(c => c.startsWith('שבוע הבא'))) { out.d = addDays(t0, 7 - dow(t0)); out.chips.push('שבוע הבא'); }
   if (out.t) out.chips.push('🕒 ' + out.t + (out.te ? '–' + out.te : ''));
   const words = s.trim().split(/\s+/).filter(Boolean);
   const num = words.map(w => w.replace(/^#/, '')).find(w => /^\d{3,6}$/.test(w) && D.donors.get(+w));
   out.donor = num ? S.donors.find(d => d.id === +num) || null : dyFindDonor(words);
   if (num && out.donor) s = s.replace(new RegExp('\\s#?' + num + '(?=\\s)'), ' ');
   if (out.donor) out.chips.push('👤 ' + (out.donor.name || dname(out.donor.id)) + ' · ' + out.donor.id);
-  out.title = s.replace(/\s+/g, ' ').trim() || lines[0] || '';
+  s = s.replace(/\s(?:תזכורת|תזכיר\sלי|להזכיר\sלי|תזכירו\sלי|הזכר\sלי|ביומן|ליומן)(?=\s)/g, ' ').replace(/\s(?:ב|ל|ב-|ל-|,|\.|;|-|–|·)(?=\s)/g, ' ');
+  out.title = s.replace(/\s+/g, ' ').replace(/^[\s,.\-–·]+|[\s,.\-–·]+$/g, '').trim() || lines[0] || '';
   return out;
 }
 
@@ -5814,7 +5819,7 @@ function diaryInit() {
   $('#dyBtn')?.addEventListener('click', () => diaryOpen(!p.classList.contains('open')));
   const inp = $('#dyIn', p), got = $('#dyGot', p);
   const preview = () => { const v = inp.value.trim(); if (!v) { got.innerHTML = ''; return; } const r = dyParse(v, DY_SEL || today());
-    got.innerHTML = 'הבנתי:' + [r.chips.some(c => /^(מחר|מחרתיים|היום|יום |\d)/.test(c)) ? '' : '📅 ' + (r.d === today() ? 'היום' : fdate(r.d)), ...r.chips].filter(Boolean).map(c => `<i>${esc(c)}</i>`).join(''); };
+    got.innerHTML = 'הבנתי:' + ['📅 ' + (r.d === today() ? 'היום' : wday(r.d) + ' ' + fdate(r.d)), ...r.chips.filter(c => !/^(מחר|מחרתיים|היום|יום |שבוע הבא|בעוד |\d)/.test(c)), r.title ? '📝 ' + r.title : ''].filter(Boolean).map(c => `<i>${esc(c)}</i>`).join(''); };
   const save = async () => {
     const v = inp.value.trim(); if (!v) return;
     const r = dyParse(v, DY_SEL || today());
