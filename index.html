@@ -1736,7 +1736,7 @@ function buildCashOut() {
     const d = i.paid_date || i.req_date, nm = supName(i);
     const dup = real.find(c => !used.has(c.id) && Math.abs(+c.amount - +i.amount) < 1 && Math.abs(daysBetween(c.d, d)) <= 10 && (!c.name || campKey(c.name) === campKey(nm)));
     if (dup) { used.add(dup.id); continue; }
-    virt.push({id: 'inv' + i.id, virtual: true, d, amount: +i.amount, activity: i.activity, name: nm, method: 'מזומן', detail: ['מ"חשבוניות – דרישות תשלום"', i.invoice_no, i.detail].filter(Boolean).join(' · '), _inv: i});
+    virt.push({id: 'inv' + i.id, virtual: true, d, amount: +i.amount, activity: i.activity, fund: i.fund, name: nm, method: 'מזומן', detail: ['מ"חשבוניות – דרישות תשלום"', i.invoice_no, i.detail].filter(Boolean).join(' · '), _inv: i});
   }
   // "פרטי": שורה אחת לכל חודש עם סה"כ ה"בחצרות" (כמו באקסל). רק שורות שנוספו באתר / בעדכון מהאקסל –
   // לחודשים הישנים שורת הריכוז כבר רשומה בהוצאות מזומן
@@ -2153,6 +2153,8 @@ function callForm(x = {}) {
     onDelete: isNew ? null : async () => { await api.remove('calls', x.id); applyRows('calls', [x], true); },
   });
 }
+// קופה – לכל הוצאה: פרטי, כולל, וכל קופה חדשה שהוקלדה פעם אחת נשמרת ברשימה לבד
+const FUNDS = () => uniq(['פרטי', 'כולל', ...uniqVals(S.cash, 'fund'), ...uniqVals(S.invoices, 'fund'), ...uniqVals(S.bank, 'fund')]);
 const activities = () => uniq([...uniqVals(S.cash, 'activity'), ...uniqVals(S.bank, 'activity'), ...uniqVals(S.invoices, 'activity')]);
 function cashForm(kind, x = {}) {
   const isNew = !x.id;
@@ -2161,13 +2163,14 @@ function cashForm(kind, x = {}) {
     fields: [
       {k: 'd', label: 'תאריך', t: 'date', req: true}, {k: 'amount', label: 'סכום (₪)', t: 'money', req: true},
       {k: 'activity', label: 'פעילות', t: 'list', opts: kind === 'out' ? ['פרטי', ...activities().filter(a => a !== 'פרטי')] : activities()}, {k: 'name', label: kind === 'in' ? 'מאת' : 'שולם ל'},
+      ...(kind === 'out' ? [{k: 'fund', label: 'קופה', t: 'list', opts: FUNDS(), req: isNew}] : []),
       {k: 'method', label: 'אופן תשלום', t: 'list', opts: uniqVals(S.cash, 'method')},
       {k: 'detail', label: 'פירוט', t: 'textarea'},
     ],
     sub: kind === 'out' ? 'פעילות "פרטי" = נרשם בלשונית "פרטי" (ונכנס לריכוז החודשי שלה)' : undefined,
     onSubmit: async v => {
       if (kind === 'out' && v.activity === 'פרטי') {   // הוצאה פרטית – נרשמת בגיליון "פרטי"
-        const row = {status: 'פרטי', d: v.d, per_year: +v.d.slice(0, 4), per_month: +v.d.slice(5, 7), amount: v.amount, activity: 'בחצרות החיים', name: v.name || null, method: v.method || 'מזומן', detail: v.detail || null};
+        const row = {status: 'פרטי', d: v.d, per_year: +v.d.slice(0, 4), per_month: +v.d.slice(5, 7), amount: v.amount, activity: 'בחצרות החיים', name: v.name || null, method: v.method || 'מזומן', detail: [v.fund && v.fund !== 'פרטי' ? 'קופה: ' + v.fund : '', v.detail].filter(Boolean).join(' · ') || null};
         applyRowsQuiet('private_ledger', await api.insert('private_ledger', [row]));
         if (!isNew) { await api.remove('cash', x.id); applyRows('cash', [x], true); } else refresh();
         toast('נרשם ב"פרטי" ✓'); return;
@@ -2195,7 +2198,8 @@ function invoiceForm(x = {}, opt = {}) {
     fields: [
       {k: 'for_what', label: 'עבור (שם העסק / למי)', t: 'list', opts: payeeNames(), req: true}, {k: 'amount', label: 'סכום כולל מע״מ (₪)', t: 'money', req: true},
       {k: 'req_date', label: 'תאריך חשבונית / דרישה', t: 'date'}, {k: 'due_date', label: 'לתשלום עד', t: 'date'},
-      {k: 'activity', label: 'פעילות', t: 'list', opts: activities()}, {k: 'method', label: 'אופן תשלום', t: 'list', opts: PAY_METHODS()},
+      {k: 'activity', label: 'פעילות', t: 'list', opts: activities()}, {k: 'fund', label: 'קופה', t: 'list', opts: FUNDS(), req: isNew},
+      {k: 'method', label: 'אופן תשלום', t: 'list', opts: PAY_METHODS()},
       {k: 'status', label: 'סטטוס', t: 'list', opts: uniq(['לא שולם', 'שולם', ...uniqVals(S.invoices, 'status')])},
       {k: 'paid_date', label: 'שולם בתאריך', t: 'date', quick: [{label: 'היום', fn: F => { F.set('paid_date', today()); F.set('status', 'שולם'); }}]},
       {k: 'invoice_no', label: 'מס׳ חשבונית / קבלה'}, {k: 'doc_type', label: 'סוג מסמך', t: 'list', opts: uniq(['חשבונית מס', 'חשבונית מס קבלה', 'קבלה', 'דרישת תשלום', 'חשבון עסקה', ...uniqVals(S.invoices, 'doc_type')])},
@@ -2649,7 +2653,7 @@ function failedForm(x) {
 function bankForm(x) {
   openForm({
     title: 'שיוך תנועת בנק', sub: `${fdate(x.d)} · ${esc(x.description || '')} · <b>${money(x.amount)}</b>`, values: x,
-    fields: [{k: 'activity', label: 'פעילות', t: 'list', opts: activities()}, {k: 'name', label: 'שם'}, {k: 'invoice', label: 'חשבונית מתועדת'}, {k: 'notes', label: 'הערות', t: 'textarea'}],
+    fields: [{k: 'activity', label: 'פעילות', t: 'list', opts: activities()}, ...(x.amount < 0 ? [{k: 'fund', label: 'קופה', t: 'list', opts: FUNDS()}] : []), {k: 'name', label: 'שם'}, {k: 'invoice', label: 'חשבונית מתועדת'}, {k: 'notes', label: 'הערות', t: 'textarea'}],
     onSubmit: async v => { const r = await api.update('bank', x.id, v); applyRows('bank', r); },
   });
 }
@@ -3651,7 +3655,7 @@ routes.finance = (v, tab) => {
       {k: 'src', label: 'מקור', get: r => r.virtual ? 'תרומה' : r._linkDon ? 'גם בתרומות' : '', html: r => r.virtual ? pill('תרומה במזומן', 'info') : r._linkDon ? `<a href="#donor/${r._linkDon.donor_id}" title="רשום גם בתרומות של ${esc(D.donors.get(r._linkDon.donor_id)?.n || r._linkDon.donor_name || '')}">${pill('גם בתרומות', 'good')}</a>` : ''},
       {k: 'activity', label: 'פעילות'}, {k: 'name', label: 'מאת'}, {k: 'detail', label: 'פירוט', wrap: true}]}),
     cout: () => DataTable(body, {id: 'cout', rows: D.cashOut, sort: 'd', exportName: 'הוצאות מזומן', onRow: x => x.prvMonth ? (TSTATE.prv = {q: '', f: {1: x.prvMonth.slice(0, 4), 2: String(+x.prvMonth.slice(5))}, sort: 'd', dir: -1, page: 0, _keep: true}, location.hash = 'finance/prv') : x.virtual ? invoiceForm(x._inv) : cashForm('out', x), hint: 'כולל תשלומים שסומנו "שולם" במזומן, וריכוז חודשי של "פרטי"', filters: [{k: 'yr', label: 'שנה', get: r => r.d ? r.d.slice(0, 4) : ''}, {k: 'activity', label: 'פעילות'}, {k: 'method', label: 'אופן תשלום'}], cols: [
-      {k: 'd', label: 'תאריך', t: 'date'}, {k: 'amount', label: 'סכום', t: 'money'}, {k: 'src', label: 'מקור', get: r => r.prvMonth ? 'פרטי' : r.virtual ? 'מתשלום' : '', html: r => r.prvMonth ? pill('ריכוז חודשי מ"פרטי"', 'info') : r.virtual ? pill('מ"חשבוניות – דרישות תשלום"', 'info') : ''}, {k: 'activity', label: 'פעילות'}, {k: 'name', label: 'שם'}, {k: 'method', label: 'אופן תשלום'}, {k: 'detail', label: 'פירוט', wrap: true}]}),
+      {k: 'd', label: 'תאריך', t: 'date'}, {k: 'amount', label: 'סכום', t: 'money'}, {k: 'src', label: 'מקור', get: r => r.prvMonth ? 'פרטי' : r.virtual ? 'מתשלום' : '', html: r => r.prvMonth ? pill('ריכוז חודשי מ"פרטי"', 'info') : r.virtual ? pill('מ"חשבוניות – דרישות תשלום"', 'info') : ''}, {k: 'activity', label: 'פעילות'}, {k: 'fund', label: 'קופה', get: r => r.fund || (r.prvMonth ? 'פרטי' : '')}, {k: 'name', label: 'שם'}, {k: 'method', label: 'אופן תשלום'}, {k: 'detail', label: 'פירוט', wrap: true}]}),
     inv: () => {
       const toCheck = D.invoices.filter(i => i.checked === false);
       const rows = payRows();
@@ -4045,7 +4049,7 @@ function payRows() {
     const cand = p.name && (byKey.get(campKey(p.name)) || []).find(i => !taken.has(i.id) && Math.abs(+i.amount - p.amount) < 1 && i.req_date && daysBetween(i.req_date, p.d) >= -10 && daysBetween(i.req_date, p.d) <= 150);
     if (cand) { taken.add(cand.id); cand.paidBy = p; continue; }
     const r = {id: 'p' + p.src + p.row.id, virtual: true, kind_: 'תשלום ' + p.src, req_date: p.d, paid_date: p.d, for_what: p.name || p.desc, amount: p.amount, status: 'שולם',
-      method: p.method, activity: p.activity, detail: p.name ? p.desc : '', _p: p};
+      method: p.method, activity: p.activity, fund: p.row.fund, detail: p.name ? p.desc : '', _p: p};
     r.nocount = invExcluded(r);
     virt.push(r);
   }
@@ -4084,7 +4088,7 @@ const invCols = (all = false) => [
   {k: 'req_date', label: 'תאריך', t: 'date'}, ...(all ? [{k: 'kind_', label: 'סוג', html: r => pill(r.kind_, r.kind_ === 'קבלה' ? 'info' : r.virtual ? '' : 'ok')}] : []),
   {k: 'for_what', label: 'עבור', get: r => r.for_what || supName(r), wrap: true}, {k: 'amount', label: 'סכום', t: 'money', get: r => r.nocount ? null : +r.amount, html: r => r.nocount ? `<span class="muted" title="לא נספר בחישובים">${money(r.amount)}</span>` : money(r.amount)},
   {k: 'status', label: 'סטטוס', html: r => statePill(r.status) + (r.paidBy ? ' <small class="muted">' + r.paidBy.src + ' ' + fdate(r.paidBy.d) + '</small>' : '')}, {k: 'due_date', label: 'לתשלום עד', t: 'date'},
-  {k: 'activity', label: 'פעילות'}, {k: 'method', label: 'אופן תשלום'},
+  {k: 'activity', label: 'פעילות'}, {k: 'fund', label: 'קופה'}, {k: 'method', label: 'אופן תשלום'},
   {k: 'fm', label: 'עבור חודש', get: r => r.for_month && r.for_year ? `${r.for_month}/${r.for_year}` : ''}, {k: 'invoice_no', label: 'חשבונית/קבלה'},
   {k: 'file_path', label: 'קובץ', html: r => (r.file_path ? '📎' : r.src_msg_id ? '📧' : '') + (r.checked === false ? ' ' + pill('לבדיקה', 'warn') : ''), xv: r => r.file_path ? 'יש' : ''},
   {k: 'paid_date', label: 'שולם בתאריך', t: 'date'}, {k: 'reported', label: 'דווח להנה״ח'}, {k: 'detail', label: 'פירוט', wrap: true}];
@@ -6306,11 +6310,11 @@ function bulkCashForm(defType, preset) {
   const SYN = {'תרומות': 'don', 'התחייבויות': 'com', 'תורם': 'newd', 'תורם חדש': 'newd', 'כרטיס חדש': 'newd', 'עדכון': 'upd', 'עדכון פרטים': 'upd', 'השלמה': 'upd', 'השלמת פרטים': 'upd',
     'שיחה': 'call', 'מעקב': 'call', 'הו"ק נעצר': 'call', 'הו״ק נעצר': 'call', 'תזכורת': 'rem', 'תזכורות': 'rem', 'משימות': 'task', 'הערה לתורם': 'dnote', 'הערה בכרטיס': 'dnote', 'הערות': 'note',
     'הוצאה': 'out', 'הוצאות': 'out', 'הוצאת מזומן': 'out', 'הכנסה': 'in', 'הכנסות': 'in', 'הכנסת מזומן': 'in'};
-  const NEED = {don: ['donor', 'amount'], com: ['donor', 'amount'], newd: ['name'], upd: ['donor', 'dcol'], call: ['donor'], rem: ['who'], task: ['detail'], dnote: ['donor', 'detail'], note: ['detail'], out: ['amount'], in: ['amount']};
+  const NEED = {don: ['donor', 'amount'], com: ['donor', 'amount'], newd: ['name'], upd: ['donor', 'dcol'], call: ['donor'], rem: ['who'], task: ['detail'], dnote: ['donor', 'detail'], note: ['detail'], out: ['amount', 'fund'], in: ['amount']};
   const DC = [{k: 'city', l: 'ישוב', w: 95, list: 'bkCity'}, {k: 'phone', l: 'טלפון', w: 105, dir: 1}, {k: 'address', l: 'כתובת', w: 120}, {k: 'tz', l: 'ת״ז', w: 95, dir: 1}, {k: 'ipt', l: 'קוד IPT', w: 75, dir: 1}, {k: 'father', l: 'שם האב', w: 95}];
   const COLS = [{k: 'type', l: 'סוג השורה', w: 150, list: 'bkType'}, {k: 'd', l: 'תאריך', w: 118, t: 'date'}, {k: 'donor', l: 'תורם (שם או מס׳)', w: 175, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 78, t: 'num'},
     {k: 'camp', l: 'מגבית / פעילות', w: 120, list: 'bkAct'}, {k: 'method', l: 'אמצעי תשלום / שולם ל / תוצאת שיחה', w: 130, list: 'bkMet'}, {k: 'detail', l: 'פירוט / הערה', w: 170},
-    {k: 'next', l: '⏰ תאריך תזכורת', w: 118, t: 'date'}, {k: 'time', l: 'שעה', w: 88, t: 'time'}, ...DC.map(c => ({...c, dc: 1}))];
+    {k: 'next', l: '⏰ תאריך תזכורת', w: 118, t: 'date'}, {k: 'time', l: 'שעה', w: 88, t: 'time'}, {k: 'fund', l: '🏦 קופה (להוצאה)', w: 95, list: 'bkFund'}, ...DC.map(c => ({...c, dc: 1}))];
   let n = 15;
   const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? NAME.in : defType === 'out' ? NAME.out : NAME[defType] || (TYPES.includes(defType) ? defType : '');
   const m = document.createElement('div'); m.className = 'modal';
@@ -6319,13 +6323,13 @@ function bulkCashForm(defType, preset) {
   const donorOpts = D.donorList.map(d => `<option value="${esc(d.n)} · ${d.id}">${esc(d.city || '')}</option>`).join('');
   const acts = uniq(['פרטי', ...activities(), ...uniqVals(S.donations, 'campaign'), ...uniqVals(S.commitments, 'campaign')]);
   const tw0 = 34 + COLS.filter(c => !c.dc).reduce((s, c) => s + c.w, 0) + 30, tw1 = tw0 + DC.reduce((s, c) => s + c.w, 0);
-  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה – כמו אקסל</h3><small class="muted">כל שורה = דבר אחד: תרומה, התחייבות, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה… בוחרים בעמודה הראשונה. Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל.</small></div>
+  m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה – כמו אקסל</h3><small class="muted">כל שורה = דבר אחד: תרומה, התחייבות, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה… בוחרים בעמודה הראשונה. חצים = מעבר בין תאים (כמו באקסל), Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל.</small></div>
       <div class="row" style="margin:0"><button class="btn" data-bkdc>👤 פרטי תורם (ישוב, טלפון, ת״ז…)</button><button class="btn" data-mvclose>✕</button></div></div>
-    <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist><datalist id="bkCity">${uniqVals(S.donors, 'city').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
+    <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist><datalist id="bkFund">${FUNDS().map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkCity">${uniqVals(S.donors, 'city').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniq([...METHODS, ...RESULTS, ...uniqVals(S.cash, 'method')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <details class="bk-legend"><summary><b>מה כותבים בכל סוג</b> (לחיצה לפתיחה)</summary>
       <div><b>תרומה / התחייבות</b> – תורם + סכום. <b>תורם חדש</b> – שם (משפחה ואז פרטי) + פרטים בעמודות "פרטי תורם". אם כתבתם סכום – נרשמת גם תרומה. האתר בודק קודם אם התורם כבר קיים (לפי קוד, ת״ז, טלפון, או שם + ישוב) – אם כן, רק משלים פרטים חסרים בכרטיס הקיים, בלי כפילות. בלי קוד IPT מקבל מספר זמני (900001 ומעלה).<br>
-      <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום (פעילות "פרטי" נרשמת ב"פרטי").<br>
+      <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום. בהוצאה חובה לבחור <b>קופה</b> (פרטי / כולל…) בעמודה "קופה" (פעילות "פרטי" נרשמת ב"פרטי").<br>
       <b>⏰ תאריך תזכורת + שעה</b> – עם שעה, השורה נכנסת ליומן באותו יום ובאותה שעה (גם עם תורם). בלי שעה – עם תורם → תזכורת על התורם ב"לטיפול היום", בלי תורם → משימה ביומן. תורם חדש שמופיע בכמה שורות – כותבים אותו שם בדיוק, וכל השורות יתחברו אליו.</div></details>
     <div class="bk-wrap"><table class="bk-t" style="min-width:${tw0}px"><thead><tr><th style="width:34px">#</th><th style="width:30px" title="מצב השורה">✓</th>${COLS.map(c => `<th style="width:${c.w}px"${c.dc ? ' class="bk-dc"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
     <div class="bk-info" data-bkinfo>עומדים על שורה – כאן יופיע מה יקרה איתה</div>
@@ -6355,7 +6359,7 @@ function bulkCashForm(defType, preset) {
     if (inCity.length > 1) return {many: inCity.length};
     return null;
   };
-  const filled = i => ['donor', 'amount', 'detail', ...DC.map(c => c.k)].some(c => cell(i, c).value.trim());
+  const filled = i => ['donor', 'amount', 'detail', 'fund', ...DC.map(c => c.k)].some(c => cell(i, c).value.trim());
   const dvals = i => Object.fromEntries(DC.map(c => [c.k, cell(i, c.k).value.trim()]));
   // ניתוח כל השורות: מי תורם חדש (כדי ששורות אחרות באותו שם יתחברו אליו)
   let plan = [];
@@ -6385,6 +6389,7 @@ function bulkCashForm(defType, preset) {
           if (q === 'donor' && !hasD) errs.push(raw ? 'התורם לא זוהה – בוחרים מהרשימה, או מוסיפים שורת "תורם חדש"' : 'חסר תורם');
           if (q === 'amount' && !num(g('amount'))) errs.push('חסר סכום');
           if (q === 'detail' && !g('detail')) errs.push('חסר פירוט');
+          if (q === 'fund' && !g('fund')) errs.push('חסרה קופה (פרטי / כולל…)');
           if (q === 'dcol' && !Object.values(v).some(Boolean)) errs.push('אין פרטים להשלמה (עמודות "פרטי תורם")');
           if (q === 'who') { if (raw && !hasD) errs.push('התורם לא זוהה – בוחרים מהרשימה'); else if (!hasD && !g('detail')) errs.push('חסר תורם או פירוט'); }
         }
@@ -6419,7 +6424,31 @@ function bulkCashForm(defType, preset) {
     if (c0 + lines[0].split('\t').length > COLS.findIndex(c => c.dc)) showDc(true);
     autoDc(); sumUp(); toast(`הודבקו ${lines.length} שורות`);
   });
-  m.addEventListener('keydown', e => { const t = e.target.closest('input[data-r]'); if (!t || e.key !== 'Enter') return; e.preventDefault(); const r = +t.dataset.r + 1; if (r >= n) addRows(5); cell(r, t.dataset.c).focus(); });
+  // מקלדת כמו באקסל: חצים = מעבר בין תאים. נכנסים לתא עם חץ – כל התוכן מסומן, והחץ הבא כבר עובר תא.
+  // אחרי שמתחילים להקליד – חץ ימינה / שמאלה זז קודם בתוך הטקסט, ובקצה הטקסט עובר לתא הבא
+  let navEl = null;
+  const go = (r, ci) => { const el = cell(r, COLS[ci].k); if (!el) return; el.focus(); navEl = el; try { el.select(); } catch (_) {} el.closest('td').scrollIntoView({block: 'nearest', inline: 'nearest'}); };
+  const visCol = (ci, dir) => { for (ci += dir; ci >= 0 && ci < COLS.length; ci += dir) if (!COLS[ci].dc || tbl.classList.contains('bk-dcon')) return ci; return -1; };
+  m.addEventListener('input', e => { if (e.target === navEl) navEl = null; });
+  m.addEventListener('mousedown', e => { if (e.target.closest('input[data-r]')) navEl = null; });
+  m.addEventListener('keydown', e => {
+    const t = e.target.closest('input[data-r]'); if (!t || e.altKey || e.ctrlKey || e.metaKey) return;
+    const r0 = +t.dataset.r, ci = COLS.findIndex(c => c.k === t.dataset.c);
+    // עמודה עם רשימת בחירה, אחרי שהתחילו להקליד: חץ למטה / למעלה בוחר מהרשימה (Enter עדיין יורד שורה)
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t.list && t !== navEl && t.value) return;
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); const r = r0 + 1; if (r >= n) addRows(5); go(r, ci); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (r0 > 0) go(r0 - 1, ci); return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.shiftKey) return;
+    // הטבלה מימין לשמאל: חץ שמאלה = העמודה הבאה
+    const dir = e.key === 'ArrowLeft' ? 1 : -1;
+    if (t !== navEl && t.type !== 'date' && t.type !== 'time') {
+      const v = t.value, a = t.selectionStart, b = t.selectionEnd, rtl = getComputedStyle(t).direction === 'rtl';
+      const fwd = (e.key === 'ArrowLeft') === rtl;   // החץ מזיז את הסמן לסוף הטקסט
+      if (v && (a !== b || (fwd ? b < v.length : a > 0))) return;   // עוד יש לאן לזוז בתוך הטקסט
+    }
+    const nc = visCol(ci, dir); if (nc < 0) return;
+    e.preventDefault(); go(r0, nc);
+  });
   const close = () => m.remove();
   // השלמת פרטים בלבד: ממלא שדות ריקים, לא דורס
   const fillPatch = (d, v) => {
@@ -6465,8 +6494,8 @@ function bulkCashForm(defType, preset) {
         const dname = dn ? (dn.n || dn.name) : null;
         if (k === 'don' || (k === 'newd' && amount)) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met || 'מזומן', notes: det, donor_name: dname, city: dn.city || null, country: dn.country || null, source: 'manual'});
         if (k === 'com') out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dname, city: dn.city || null, phone: dn.phone || null});
-        if (k === 'out' && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: det});
-        else if (k === 'out' || k === 'in') out.cash.push({kind: k, d, amount, activity: camp, name: k === 'out' ? met : (dname || met), method: k === 'in' ? met : null, detail: det});
+        if (k === 'out' && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: [g('fund') && g('fund') !== 'פרטי' ? 'קופה: ' + g('fund') : '', det].filter(Boolean).join(' · ') || null});
+        else if (k === 'out' || k === 'in') out.cash.push({kind: k, d, amount, activity: camp, fund: k === 'out' ? g('fund') || null : null, name: k === 'out' ? met : (dname || met), method: k === 'in' ? met : null, detail: det});
         // שעה בשורה = נכנס ליומן באותה שעה (משימה עם שעה, קשורה לתורם) במקום תזכורת בלי שעה
         const timed = (title, when) => out.tasks.push({title, d: when, t: tm, t_end: tEnd(tm), notes: dn ? `${dname} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: now()});
         if (k === 'call') { out.calls.push({donor_id: dn.id, result: met || 'מסיכום', notes: det, next_date: tm ? null : next}); if (tm && next) timed(`לחזור ל${dname}` + (det ? ' – ' + det : ''), next); }
