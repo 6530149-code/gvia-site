@@ -2167,10 +2167,10 @@ function cashForm(kind, x = {}) {
       {k: 'method', label: 'אופן תשלום', t: 'list', opts: uniqVals(S.cash, 'method')},
       {k: 'detail', label: 'פירוט', t: 'textarea'},
     ],
-    sub: kind === 'out' ? 'פעילות "פרטי" = נרשם בלשונית "פרטי" (ונכנס לריכוז החודשי שלה)' : undefined,
+    sub: kind === 'out' ? 'קופה "פרטי" (או פעילות "פרטי") = נרשם בלשונית "פרטי" ונכנס לריכוז החודשי שלה בהוצאות מזומן' : undefined,
     onSubmit: async v => {
-      if (kind === 'out' && v.activity === 'פרטי') {   // הוצאה פרטית – נרשמת בגיליון "פרטי"
-        const row = {status: 'פרטי', d: v.d, per_year: +v.d.slice(0, 4), per_month: +v.d.slice(5, 7), amount: v.amount, activity: 'בחצרות החיים', name: v.name || null, method: v.method || 'מזומן', detail: [v.fund && v.fund !== 'פרטי' ? 'קופה: ' + v.fund : '', v.detail].filter(Boolean).join(' · ') || null};
+      if (kind === 'out' && (v.activity === 'פרטי' || v.fund === 'פרטי')) {   // הוצאה פרטית – נרשמת בגיליון "פרטי"
+        const row = {status: 'פרטי', d: v.d, per_year: +v.d.slice(0, 4), per_month: +v.d.slice(5, 7), amount: v.amount, activity: v.activity && v.activity !== 'פרטי' ? v.activity : 'בחצרות החיים', name: v.name || null, method: v.method || 'מזומן', detail: [v.fund && v.fund !== 'פרטי' ? 'קופה: ' + v.fund : '', v.detail].filter(Boolean).join(' · ') || null};
         applyRowsQuiet('private_ledger', await api.insert('private_ledger', [row]));
         if (!isNew) { await api.remove('cash', x.id); applyRows('cash', [x], true); } else refresh();
         toast('נרשם ב"פרטי" ✓'); return;
@@ -6329,7 +6329,7 @@ function bulkCashForm(defType, preset) {
     <datalist id="bkAct">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkMet">${uniq([...METHODS, ...RESULTS, ...uniqVals(S.cash, 'method')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <details class="bk-legend"><summary><b>מה כותבים בכל סוג</b> (לחיצה לפתיחה)</summary>
       <div><b>תרומה / התחייבות</b> – תורם + סכום. <b>תורם חדש</b> – שם (משפחה ואז פרטי) + פרטים בעמודות "פרטי תורם". אם כתבתם סכום – נרשמת גם תרומה. האתר בודק קודם אם התורם כבר קיים (לפי קוד, ת״ז, טלפון, או שם + ישוב) – אם כן, רק משלים פרטים חסרים בכרטיס הקיים, בלי כפילות. בלי קוד IPT מקבל מספר זמני (900001 ומעלה).<br>
-      <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום. בהוצאה חובה לבחור <b>קופה</b> (פרטי / כולל…) בעמודה "קופה" (פעילות "פרטי" נרשמת ב"פרטי").<br>
+      <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום. בהוצאה חובה לבחור <b>קופה</b> (פרטי / כולל…) בעמודה "קופה" (קופה "פרטי" נרשמת ב"פרטי", ורואים את הסיכום שלה בהוצאות מזומן).<br>
       <b>⏰ תאריך תזכורת + שעה</b> – עם שעה, השורה נכנסת ליומן באותו יום ובאותה שעה (גם עם תורם). בלי שעה – עם תורם → תזכורת על התורם ב"לטיפול היום", בלי תורם → משימה ביומן. תורם חדש שמופיע בכמה שורות – כותבים אותו שם בדיוק, וכל השורות יתחברו אליו.</div></details>
     <div class="bk-wrap"><table class="bk-t" style="min-width:${tw0}px"><thead><tr><th style="width:34px">#</th><th style="width:30px" title="מצב השורה">✓</th>${COLS.map(c => `<th style="width:${c.w}px"${c.dc ? ' class="bk-dc"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
     <div class="bk-info" data-bkinfo>עומדים על שורה – כאן יופיע מה יקרה איתה</div>
@@ -6494,7 +6494,7 @@ function bulkCashForm(defType, preset) {
         const dname = dn ? (dn.n || dn.name) : null;
         if (k === 'don' || (k === 'newd' && amount)) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met || 'מזומן', notes: det, donor_name: dname, city: dn.city || null, country: dn.country || null, source: 'manual'});
         if (k === 'com') out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dname, city: dn.city || null, phone: dn.phone || null});
-        if (k === 'out' && camp === 'פרטי') out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: 'בחצרות החיים', name: met, method: 'מזומן', detail: [g('fund') && g('fund') !== 'פרטי' ? 'קופה: ' + g('fund') : '', det].filter(Boolean).join(' · ') || null});
+        if (k === 'out' && (camp === 'פרטי' || g('fund') === 'פרטי')) out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: camp && camp !== 'פרטי' ? camp : 'בחצרות החיים', name: met, method: 'מזומן', detail: [g('fund') && g('fund') !== 'פרטי' ? 'קופה: ' + g('fund') : '', det].filter(Boolean).join(' · ') || null});
         else if (k === 'out' || k === 'in') out.cash.push({kind: k, d, amount, activity: camp, fund: k === 'out' ? g('fund') || null : null, name: k === 'out' ? met : (dname || met), method: k === 'in' ? met : null, detail: det});
         // שעה בשורה = נכנס ליומן באותה שעה (משימה עם שעה, קשורה לתורם) במקום תזכורת בלי שעה
         const timed = (title, when) => out.tasks.push({title, d: when, t: tm, t_end: tEnd(tm), notes: dn ? `${dname} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: now()});
