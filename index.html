@@ -125,7 +125,7 @@ select:focus,.input:focus{outline:2px solid var(--accent)}
 .tbl-tools .grow{flex:1}
 .tbl-tools .count{color:var(--ink-2);font-size:13px;white-space:nowrap}
 .tbl-wrap{overflow-x:auto}
-table.dt{width:100%;border-collapse:collapse;font-size:13px}
+table.dt{width:100%;border-collapse:collapse;font-size:calc(13px * var(--dtz,1))}
 table.dt th,table.dt td{padding:8px 12px;text-align:start;border-bottom:1px solid var(--border);white-space:nowrap}
 table.dt td{unicode-bidi:plaintext}
 table.dt td.wrap{white-space:normal;min-width:180px;max-width:420px}
@@ -819,7 +819,7 @@ body:has(.bk-box) .nt-fab{display:none}details.bk-legend summary{cursor:pointer}
 .dt-side .chip{border:1px solid var(--border-2);background:var(--surface);border-radius:99px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}.dt-side .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .dt-side summary{cursor:pointer}
 /* תצוגת אקסל: שורות צפופות + קווים, עריכה בתא בלחיצה כפולה */
-table.dt.xl{font-size:12.5px}table.dt.xl th,table.dt.xl td{padding:3px 8px;border:1px solid var(--tline,rgba(90,40,20,.3))}
+table.dt.xl{font-size:calc(12.5px * var(--dtz,1))}table.dt th{font-size:calc(12px * var(--dtz,1))}.bk-t{font-size:calc(13px * var(--dtz,1))}.bk-t th{font-size:calc(12px * var(--dtz,1))!important}table.dt.xl th,table.dt.xl td{padding:3px 8px;border:1px solid var(--tline,rgba(90,40,20,.3))}
 table.dt.xl tbody tr:nth-child(even) td{background:rgba(120,70,30,.035)}
 table.dt.xl td.xed{outline:2px solid var(--accent);outline-offset:-2px;padding:0;background:#fff}
 table.dt.xl td.xed input{width:100%;min-width:70px;border:0;padding:3px 6px;font:inherit;background:#fffdf3;outline:none}
@@ -1412,7 +1412,13 @@ const TSTATE = {};
 /* שורות שנשמרו עכשיו – נצבעות בירוק לרגע; העדפות תצוגה של הטבלאות */
 let JUST = new WeakSet(), JUST_AT = 0;
 const DBCOLS = {};
-const dtPref = (k, v) => { try { if (v === undefined) return localStorage.getItem('dt_' + k) === '1'; localStorage.setItem('dt_' + k, v ? '1' : '0'); } catch { return false; } };
+/* קונטרול + גלגלת העכבר מעל טבלה = מגדיל / מקטין רק את הטבלה (לא את כל המסך) */
+const dtZoom = z => { z = Math.round(Math.max(0.6, Math.min(2, z)) * 100) / 100; document.documentElement.style.setProperty('--dtz', z); try { localStorage.setItem('dt_zoom', z); } catch {} return z; };
+try { const z = +localStorage.getItem('dt_zoom'); if (z) document.documentElement.style.setProperty('--dtz', z); } catch {}
+document.addEventListener('wheel', e => { if (!e.ctrlKey || !e.target.closest || !e.target.closest('.tbl-wrap,.bk-wrap,table.dt')) return; e.preventDefault();
+  const cur = +getComputedStyle(document.documentElement).getPropertyValue('--dtz') || 1, z = dtZoom(cur * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+  if (typeof toast === 'function') { clearTimeout(dtZoom.t); dtZoom.t = setTimeout(() => toast(`גודל הטבלה: ${Math.round(z * 100)}%`), 250); } }, {passive: false});
+const dtPref = (k, v) => { try { if (v === undefined) { const x = localStorage.getItem('dt_' + k); return x == null ? k === 'xl' : x === '1'; } localStorage.setItem('dt_' + k, v ? '1' : '0'); } catch { return false; } };
 let XF_POP = null;
 function xfClose() { if (XF_POP) { XF_POP.remove(); XF_POP = null; } }
 document.addEventListener('mousedown', e => { if (XF_POP && !XF_POP.contains(e.target) && !e.target.closest('[data-xf]')) xfClose(); });
@@ -6396,14 +6402,14 @@ function bulkCashForm(defType, preset) {
   let n = 15;
   const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? NAME.in : defType === 'out' ? NAME.out : NAME[defType] || (TYPES.includes(defType) ? defType : '');
   const m = document.createElement('div'); m.className = 'modal';
-  const inp = (i, c) => `<td class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}"><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `class="bk-date" dir="ltr" placeholder="${c.k === 'd' && i ? '〃' : ''}"${c.k === 'd' && !i ? ` value="${shortD(today())}"` : ''}` : c.t === 'time' ? 'type="time"' : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : c.dir ? 'dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def && MODE === 'all' ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`;
+  const inp = (i, c) => `<td class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}"><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `class="bk-date" dir="ltr"${c.k === 'd' ? ` value="${shortD(today())}"` : ''}` : c.t === 'time' ? 'type="time"' : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : c.dir ? 'dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def && MODE === 'all' ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`;
   const rowHtml = i => `<tr data-row="${i}"><td class="bk-n">${i + 1}</td><td class="bk-st" data-st="${i}"></td>${COLS.map(c => inp(i, c)).join('')}</tr>`;
   const donorOpts = D.donorList.map(d => `<option value="${esc(d.n)} · ${d.id}">${esc(d.city || '')}</option>`).join('');
   const acts = uniq(['פרטי', ...activities(), ...uniqVals(S.donations, 'campaign'), ...uniqVals(S.commitments, 'campaign')]);
   let tw0 = 34 + COLS.filter(c => !c.dc).reduce((s, c) => s + c.w, 0) + 30, tw1 = tw0 + DC.reduce((s, c) => s + c.w, 0);
   m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה – כמו אקסל</h3><small class="muted">כל שורה = דבר אחד: תרומה, התחייבות, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה… בוחרים בעמודה הראשונה. חצים = מעבר בין תאים (כמו באקסל), Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל.</small></div>
       <div class="row" style="margin:0"><button class="btn" data-bkdc>👤 פרטי תורם (ישוב, טלפון, ת״ז…)</button><button class="btn" data-mvclose>✕</button></div></div>
-    <div class="bk-modes">${MODES.map(([k, l]) => `<button type="button" class="btn sm" data-bkmode="${k}">${l}</button>`).join('')}<span class="muted" style="font-size:12px">תאריך: "13" = ה-13 בחודש הזה · ריק = כמו השורה למעלה · מתחילים להקליד והמילה משלימה את עצמה</span></div><style data-bkcss></style>
+    <div class="bk-modes">${MODES.map(([k, l]) => `<button type="button" class="btn sm" data-bkmode="${k}">${l}</button>`).join('')}<span class="muted" style="font-size:12px">תאריך: "13" = ה-13 בחודש הזה · משנים תאריך – השורות שמתחת מתעדכנות לבד · קונטרול+גלגלת = הגדלה / הקטנה · מתחילים להקליד והמילה משלימה את עצמה</span></div><style data-bkcss></style>
     <datalist id="bkSup">${payeeNames().map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkPay">${uniq([...payeeNames(), ...uniqVals(S.cash, 'name')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <datalist id="bkRes">${uniq([...RESULTS, 'שיחה']).map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkPm">${PAY_METHODS().map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist><datalist id="bkOwn"><option>בחצרות</option><option>פרטי</option></datalist><datalist id="bkCity">${uniqVals(S.donors, 'city').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
@@ -6412,7 +6418,7 @@ function bulkCashForm(defType, preset) {
       <div><b>תרומה / התחייבות</b> – תורם + סכום. <b>תורם חדש</b> – שם (משפחה ואז פרטי) + פרטים בעמודות "פרטי תורם". אם כתבתם סכום – נרשמת גם תרומה. האתר בודק קודם אם התורם כבר קיים (לפי קוד, ת״ז, טלפון, או שם + ישוב) – אם כן, רק משלים פרטים חסרים בכרטיס הקיים, בלי כפילות. בלי קוד IPT מקבל מספר זמני (900001 ומעלה).<br>
       <b>השלמת פרטי תורם</b> – תורם קיים + פרטים: ממלא רק שדות ריקים, לא דורס. <b>שיחה / מעקב</b> – תורם (תוצאת השיחה בעמודת "אמצעי תשלום"). <b>תזכורת</b> – תורם או פירוט, בתאריך התזכורת (או בתאריך). <b>משימה</b> – פירוט (+ שעה אם יש). <b>הערה בכרטיס תורם</b> – נוספת להערות בכרטיס. <b>הערה</b> – ללוח ההערות. <b>הוצאה / הכנסה</b> – סכום. בעמודה <b>"הוצאה של"</b> בוחרים <b>בחצרות</b> או <b>פרטי</b> (ריק = בחצרות). פרטי נרשם ב"פרטי", והסיכום שלו מופיע בהוצאות מזומן.<br>
       <b>⏰ תאריך תזכורת + שעה</b> – עם שעה, השורה נכנסת ליומן באותו יום ובאותה שעה (גם עם תורם). בלי שעה – עם תורם → תזכורת על התורם ב"לטיפול היום", בלי תורם → משימה ביומן. תורם חדש שמופיע בכמה שורות – כותבים אותו שם בדיוק, וכל השורות יתחברו אליו.</div></details>
-    <div class="bk-wrap"><table class="bk-t" style="min-width:${tw0}px"><thead><tr><th style="width:34px">#</th><th style="width:30px" title="מצב השורה">✓</th>${COLS.map(c => `<th style="width:${c.w}px" class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}" data-hk="${c.k}">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
+    <div class="bk-wrap"><table class="bk-t" style="min-width:${tw0}px"><thead><tr><th style="width:34px">#</th><th style="width:30px" title="מצב השורה">✓</th>${COLS.map(c => `<th style="width:calc(${c.w}px * var(--dtz,1))" class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}" data-hk="${c.k}">${c.l}</th>`).join('')}</tr></thead><tbody>${Array.from({length: n}, (_, i) => rowHtml(i)).join('')}</tbody></table></div>
     <div class="bk-info" data-bkinfo>עומדים על שורה – כאן יופיע מה יקרה איתה</div>
     <div class="row sp mt"><div class="row" style="margin:0"><button class="btn" data-bkmore>+ עוד 10 שורות</button><span class="muted" data-bksum></span></div><button class="btn primary" data-bksave>שמירת הכל</button></div></div>`;
   document.body.appendChild(m);
@@ -6426,13 +6432,13 @@ function bulkCashForm(defType, preset) {
       const ls = (MLIST[MODE] || {})[c.k] || c.list; if (ls) m.querySelectorAll(`input[data-c="${c.k}"]`).forEach(x => x.setAttribute('list', ls)); });
     m.querySelectorAll('[data-bkmode]').forEach(x => x.classList.toggle('primary', x.dataset.bkmode === MODE));
     tw0 = 64 + COLS.filter(c => !c.dc && V.has(c.k)).reduce((s, c) => s + c.w, 0); tw1 = tw0 + DC.reduce((s, c) => s + c.w, 0);
-    tbl.style.minWidth = (tbl.classList.contains('bk-dcon') ? tw1 : tw0) + 'px'; };
+    tbl.style.minWidth = `calc(${tbl.classList.contains('bk-dcon') ? tw1 : tw0}px * var(--dtz,1))`; };
   const setMode = k => { if (MODE !== 'all') for (let i = 0; i < n; i++) if (filled(i) && !cell(i, 'type').value.trim()) cell(i, 'type').value = NAME[MODE];
     MODE = k; applyMode(); sumUp(); const c0 = COLS.find(c => isVis(c) && c.k !== 'type'); if (c0) cell(0, c0.k)?.focus(); };
   // תאריך בכל שורה: מה שכתוב, ואם ריק – כמו השורה שלמעלה (ובשורה הראשונה – היום)
   const dOf = i => { for (let j = i; j >= 0; j--) { const v = cell(j, 'd').value.trim(); if (v) return smartDate(v) || today(); } return today(); };
   const kOf = i => typeOf(cell(i, 'type').value) || (MODE !== 'all' ? MODE : null);
-  const showDc = on => { tbl.classList.toggle('bk-dcon', on); tbl.style.minWidth = (on ? tw1 : tw0) + 'px'; $('[data-bkdc]', m).classList.toggle('primary', on); };
+  const showDc = on => { tbl.classList.toggle('bk-dcon', on); tbl.style.minWidth = `calc(${on ? tw1 : tw0}px * var(--dtz,1))`; $('[data-bkdc]', m).classList.toggle('primary', on); };
   const num = s => +String(s || '').replace(/[₪$,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
   const toIso = s => { s = String(s || '').trim(); let x; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if ((x = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/))) return `${x[3].length === 2 ? '20' + x[3] : x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; return ''; };
   const toTime = s => { const x = String(s || '').trim().match(/^(\d{1,2})[:.]?(\d{2})$/); return x && +x[1] < 24 && +x[2] < 60 ? `${x[1].padStart(2, '0')}:${x[2]}` : ''; };
@@ -6513,11 +6519,15 @@ function bulkCashForm(defType, preset) {
   const info = () => { const P = plan[cur], el = $('[data-bkinfo]', m); el.className = 'bk-info' + (P ? P.errs.length ? ' err' : P.fill ? ' warn' : ' ok' : '');
     el.textContent = P ? `שורה ${cur + 1}: ${P.msg}` : `שורה ${cur + 1}: ריקה`; };
   m.addEventListener('focusin', e => { const t = e.target.closest('input[data-r]'); if (t && +t.dataset.r !== cur) { cur = +t.dataset.r; info(); } });
-  const addRows = k => { tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); n += k; };
+  const addRows = k => { const last = n ? cell(n - 1, 'd').value : ''; tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); for (let j = n; j < n + k; j++) cell(j, 'd').value = last || shortD(today()); n += k; };
+  // משנים תאריך בשורה – כל השורות הריקות שמתחתיה מקבלות אותו תאריך (עד שורה שבה שינו תאריך בעצמם)
+  const dateDown = i => { const v = cell(i, 'd').value; for (let j = i + 1; j < n; j++) { const c = cell(j, 'd'); if (c.dataset.man) break; if (!filled(j)) c.value = v; } };
+  // תאריך תזכורת / לתשלום: לחיצה על תא ריק = התאריך של היום (ומשנים אם צריך)
+  m.addEventListener('mousedown', e => { const t = e.target.closest('input.bk-date'); if (t && t.dataset.c !== 'd' && !t.value) { t.value = shortD(today()); setTimeout(() => { try { t.select(); } catch (_) {} }, 0); } });
   const autoInv = () => { if (MODE === 'all') applyMode(); };
   const autoDc = () => { if (!tbl.classList.contains('bk-dcon') && [...m.querySelectorAll('input[data-c="type"]')].some(x => ['newd', 'upd'].includes(typeOf(x.value)))) showDc(true); };
   m.addEventListener('change', e => { const t = e.target;
-    if (t.matches && t.matches('input.bk-date') && t.value.trim()) { const iso = smartDate(t.value); if (iso) t.value = shortD(iso); }
+    if (t.matches && t.matches('input.bk-date') && t.value.trim()) { const iso = smartDate(t.value); if (iso) t.value = shortD(iso); if (t.dataset.c === 'd') { t.dataset.man = 1; dateDown(+t.dataset.r); } }
     autoDc(); autoInv(); sumUp(); });
   // השלמה אוטומטית כמו באקסל: מקלידים "מז" ← "מזומן" (החלק המושלם מסומן, אפשר להמשיך להקליד)
   m.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[list]') || t.dataset.c === 'donor' || e.inputType !== 'insertText') return;
@@ -6534,6 +6544,7 @@ function bulkCashForm(defType, preset) {
     if (r0 + lines.length > n) addRows(r0 + lines.length - n + 2);
     const PC = COLS.slice(c0).filter((c, j) => !j || isVis(c) || (MODE === 'all' && !c.inv && !c.dc));
     lines.forEach((l, i) => l.split('\t').forEach((v, j) => { const c = PC[j]; if (!c) return; const el = cell(r0 + i, c.k); v = v.trim();
+      if (c.k === 'd') el.dataset.man = 1;
       el.value = c.t === 'date' ? (smartDate(v) ? shortD(smartDate(v)) : v) : c.t === 'time' ? toTime(v) : c.t === 'num' ? String(num(v) || '') : c.k === 'donor' ? (exact(v) ? `${exact(v).n} · ${exact(v).id}` : v) : c.k === 'type' && typeOf(v) ? NAME[typeOf(v)] : v; }));
     if (MODE === 'all' && c0 + lines[0].split('\t').length > COLS.findIndex(c => c.dc)) showDc(true);
     autoDc(); sumUp(); toast(`הודבקו ${lines.length} שורות`);
