@@ -1331,7 +1331,7 @@ function exportXlsx(name, header, rows) {
   ]);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `${name} ${D.lastDate || ''}.xlsx`.replace(/[\\\/:*?"<>|]/g, ' ');
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('⬇ הקובץ ירד לתיקיית "הורדות" (Downloads) במחשב – אפשר לפתוח אותו גם מהחץ ⬇ בפינת הדפדפן');
 }
 
 /* =========================================================
@@ -2151,14 +2151,32 @@ function donationForm(x = {}) {
     values: {d: today(), method: 'מזומן', ...x, ...(opens.length ? {commit_for_l: curC ? commitLabel(curC) : AUTO_C} : {})},
     fields: [
       {k: 'donor_id', label: 'תורם', t: 'donor', req: true},
-      {k: 'd', label: 'תאריך', t: 'date', req: true}, {k: 'amount', label: 'סכום (₪)', t: 'money', req: true},
-      {k: 'campaign', label: 'מבצע / מגבית', t: 'list', opts: uniqVals(S.donations, 'campaign')}, {k: 'method', label: 'אמצעי תשלום', t: 'list', opts: uniq([...METHODS, ...uniqVals(S.donations, 'method')])},
+      {k: 'd', label: 'תאריך', t: 'date', req: true}, {k: 'amount', label: 'סכום (₪)', t: 'money'},
+      {k: 'campaign', label: 'מבצע / מגבית', t: 'list', opts: uniqVals(S.donations, 'campaign')}, {k: 'method', label: 'אמצעי תשלום', t: 'list', opts: uniq([...METHODS, 'אשראי חודשי', ...uniqVals(S.donations, 'method')])},
+      ...(isNew ? [{k: 'mon_amt', label: '💳 אשראי חודשי – תרומה בחודש (₪)', t: 'money'}, {k: 'mon_n', label: 'למשך (חודשים)', t: 'number'}, {k: 'mon_tot', label: 'ס״ה תרומה (₪)', t: 'money'}] : []),
       {k: 'receipt', label: 'מס׳ קבלה', t: 'number'}, {k: 'installments', label: 'מס׳ תשלומים (999 = הו״ק)', t: 'number'},
       {k: 'notes', label: 'הערות', t: 'textarea'},
       ...(opens.length ? [{k: 'commit_for_l', label: 'על חשבון התחייבות', t: 'list', opts: [AUTO_C, ...opens.map(commitLabel)], full: true}] : []),
     ],
+    onChange: (k, F) => {   // אשראי חודשי: בחודש × חודשים = ס״ה (כל שניים משלימים את השלישי)
+      if (!['mon_amt', 'mon_n', 'mon_tot'].includes(k)) return;
+      const a = F.get('mon_amt'), n = F.get('mon_n'), t = F.get('mon_tot'), r2 = x => Math.round(x * 100) / 100;
+      if (k !== 'mon_tot' && a && n) F.set('mon_tot', r2(a * n));
+      else if (k === 'mon_tot' && t && n) F.set('mon_amt', r2(t / n));
+      if ((a || t) && !F.get('method')?.includes('חודשי')) F.set('method', 'אשראי חודשי');
+    },
     onSubmit: async v => {
       const dn = D.donors.get(v.donor_id);
+      const mA = v.mon_amt, mN = v.mon_n, mT = v.mon_tot; delete v.mon_amt; delete v.mon_n; delete v.mon_tot;
+      if (mA || mN || mT) {   // אשראי חודשי → נרשם כהתחייבות חודשית; כל חיוב חודשי שנכנס (מהתוכנה) יורד ממנה
+        const monthly = mA || (mT && mN ? Math.round(mT / mN * 100) / 100 : null), months = mN || (mA && mT ? Math.round(mT / mA) : null);
+        if (!monthly || !months) throw new Error('באשראי חודשי צריך למלא: תרומה בחודש ולמשך כמה חודשים');
+        const r = await api.insert('commitments', [{donor_id: v.donor_id, d: v.d, state: 'התחייבות', campaign: v.campaign, monthly, months, total: Math.round(monthly * months * 100) / 100,
+          target: 'אשראי חודשי', notes: v.notes, donor_name: dn?.n, city: dn?.city, phone: dn?.phone}]);
+        applyRows('commitments', r);
+        return () => toast(`נרשם אשראי חודשי: ${money(monthly)} × ${months} חודשים = ${money(monthly * months)} (בהתחייבויות של התורם)`);
+      }
+      if (v.amount == null) throw new Error('יש למלא סכום (או אשראי חודשי)');
       const cl = v.commit_for_l; delete v.commit_for_l;
       const cf = opens.find(c => commitLabel(c) === cl)?.id || null;
       const row = {...v, donor_name: dn?.n, city: dn?.city, country: dn?.country};
@@ -2866,7 +2884,7 @@ function downloadExcelBackup() {
     const T = {}; for (const t of ['donors', 'donations', 'commitments', 'calls', 'failed_charges', 'bank', 'cash', 'invoices', 'campaigns', 'fixed_payments', 'private_ledger']) T[t] = S[t] || [];
     const files = XLB.excelBackup(T, today());
     files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, i * 900));
-    toast('מוריד 3 קבצי אקסל: יומן התרמה ותורמים, דוחות התוכנה, הנהלת חשבונות');
+    toast('מוריד 3 קבצי אקסל (יומן התרמה ותורמים, דוחות התוכנה, הנהלת חשבונות) לתיקיית "הורדות" (Downloads) במחשב');
   } catch (ex) { toast('שגיאה בהכנת האקסל: ' + ex.message, true); }
 }
 async function sendBackup() {
@@ -5224,7 +5242,7 @@ ${sh.rows.length ? `<autoFilter ref="A${hr}:${col(ncol - 1)}${last}"/>` : ''}${m
     ['xl/styles.xml', styles],
     ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
   ];
-  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = fileName.replace(/[\\\/:*?"<>|]/g, ' ') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = fileName.replace(/[\\\/:*?"<>|]/g, ' ') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); toast('⬇ הקובץ ירד לתיקיית "הורדות" (Downloads) במחשב – אפשר לפתוח אותו גם מהחץ ⬇ בפינת הדפדפן');
 }
 function wlExport(f) {
   const {rows, R, months, years} = WL.last || wlCompute(f);
@@ -5573,6 +5591,7 @@ const fixedNotes = () => { const v = prefV('fixed_notes', []); return Array.isAr
 const KIND_ICON = {'יארצייט': '🕯', 'הילולא': '🔥', 'יום הולדת': '🎂', 'אחר': '⭐'};
 // כל מה שחל ביום מסוים
 function calCtx() { return {ix: evIndex(S.events || []), nix: evIndex(calNotes().filter(n => n.every).map(n => ({...n})))}; }
+const diaryNotes = (iso, ctx) => dayItems(iso, ctx).filter(x => x.t === 'note');   // ביומן: רק הערות, בלי יארצייטים וימי הולדת
 function dayItems(iso, ctx = calCtx()) {
   const out = [];
   for (const {e, check} of evOnDay(ctx.ix, iso)) out.push({t: 'ev', e, check, kind: e.kind, title: e.title, donors: evDonors(e)});
@@ -5928,9 +5947,9 @@ function diaryDraw() {
   const p = $('#dyPanel'); if (!p || !p.classList.contains('open')) return;
   const t = today(); if (!DY_SEL) DY_SEL = t;
   const sel = DY_SEL, ctx = calCtx(), start = addDays(sel, -dow(sel)), wk = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-  $('#dyStrip', p).innerHTML = `<button class="ar" data-dynav="-7" title="שבוע קודם">›</button>${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(start, i), n = tasksForDay(d).filter(x => !x.done).length + dayItems(d, ctx).length;
+  $('#dyStrip', p).innerHTML = `<button class="ar" data-dynav="-7" title="שבוע קודם">›</button>${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(start, i), n = tasksForDay(d).filter(x => !x.done).length + diaryNotes(d, ctx).length;
     return `<button class="${d === sel ? 'on' : ''}${d === t ? ' td' : ''}" data-dyday="${d}">${d === t ? 'היום' : wk[i]}<b>${+d.slice(8)}</b>${n ? '<i class="dot"></i>' : ''}</button>`; }).join('')}<button class="ar" data-dynav="7" title="שבוע הבא">‹</button>`;
-  const items = tasksForDay(sel), evs = dayItems(sel, ctx);
+  const items = tasksForDay(sel), evs = diaryNotes(sel, ctx);
   const nowHM = new Date().toTimeString().slice(0, 5);
   let list = '', nowDone = sel !== t;
   for (const it of items) {
@@ -5938,7 +5957,7 @@ function diaryDraw() {
     list += dyCard(it, sel);
   }
   if (!nowDone && items.some(x => x.t)) list += `<div class="dy-now"><span>עכשיו ${nowHM}</span></div>`;
-  const tm = addDays(sel, 1), tItems = tasksForDay(tm).filter(x => !x.done), tEv = dayItems(tm, ctx);
+  const tm = addDays(sel, 1), tItems = tasksForDay(tm).filter(x => !x.done), tEv = diaryNotes(tm, ctx);
   const late = sel === t ? (S.calls || []).filter(c => !c.done && c.next_date && c.next_date < t).sort((a, b) => b.next_date.localeCompare(a.next_date)) : [];
   const und = (S.tasks || []).filter(x => !x.d && !x.done), pins = pinnedNotes();
   const hp = hparts(sel);
@@ -5973,7 +5992,7 @@ routes.tasks = v => {
       const hh = String(Math.floor(o.s / 60)).padStart(2, '0'); o.top = (o.s % 60) / 60 * RH; o.h = Math.max(26, (o.e - o.s) / 60 * RH - 3); (out[hh] = out[hh] || []).push(o); }
     flush(); return out;
   };
-  const per = days.map(iso => ({iso, items: tasksForDay(iso), lay: layout(tasksForDay(iso)), ev: dayItems(iso, ctx).filter(x => x.t !== 'note'), notes: dayItems(iso, ctx).filter(x => x.t === 'note')}));
+  const per = days.map(iso => ({iso, items: tasksForDay(iso), lay: layout(tasksForDay(iso)), ev: [], notes: diaryNotes(iso, ctx)}));   // יארצייטים לא מופיעים ביומן (רק בלשונית יארצייטים)
   const wk = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'];
   const title = TASK_VIEW === 'week' ? `${hLabel(days[0])} – ${hLabel(days[6])} · ${fdate(days[0])} – ${fdate(days[6])}` : `${wday(days[0])} ${hLabel(days[0])} · ${fdate(days[0])}`;
   const und = S.tasks.filter(x => !x.d && !x.done), rep = S.tasks.filter(x => x.repeat);
@@ -5992,7 +6011,7 @@ routes.tasks = v => {
     <aside class="tk-side">
       <div class="card"><div class="hd"><h3>משימות בלי תאריך</h3></div><div class="bd">${und.length ? und.map(x => taskItemHtml({kind: 'task', x, id: x.id, t: '', title: x.title, done: !!x.done}, null)).join('') : '<div class="muted">אין</div>'}</div></div>
       <div class="card mt"><div class="hd"><h3>משימות חוזרות</h3></div><div class="bd">${rep.length ? rep.map(x => `<div class="tk-rep"><a href="#" data-task="${x.id}">${esc(x.title)}</a><small class="muted">${esc(REP_LBL[x.repeat])}${x.t ? ' · ' + esc(x.t) + (x.t_end ? '–' + esc(x.t_end) : '') : ''}</small></div>`).join('') : '<div class="muted">אין. במשימה: "חוזרת" ← כל שבוע / כל חודש…</div>'}</div></div>
-      <div class="hint mt">לחיצה על משבצת ריקה = משימה חדשה באותו יום ושעה · 📞 = "להתקשר שוב" מתיעוד שיחה · 🕯 = יארצייטים (לחיצה מעבירה ליארצייטים)</div>
+      <div class="hint mt">לחיצה על משבצת ריקה = משימה חדשה באותו יום ושעה · 📞 = "להתקשר שוב" מתיעוד שיחה · יארצייטים וימי הולדת – בלשונית "יארצייטים"</div>
     </aside></div>`;
   v.onclick = async e => {
     const n = e.target.closest('[data-tnav]'); if (n) { TASK_OFF = +n.dataset.tnav === 0 ? 0 : TASK_OFF + +n.dataset.tnav; routes.tasks(v); return; }
@@ -6387,15 +6406,15 @@ function bulkCashForm(defType, preset) {
   const DC = [{k: 'city', l: 'ישוב', w: 95, list: 'bkCity'}, {k: 'phone', l: 'טלפון', w: 105, dir: 1}, {k: 'address', l: 'כתובת', w: 120}, {k: 'tz', l: 'ת״ז', w: 95, dir: 1}, {k: 'ipt', l: 'קוד IPT', w: 75, dir: 1}, {k: 'father', l: 'שם האב', w: 95}];
   const COLS = [{k: 'type', l: 'סוג השורה', w: 150, list: 'bkType'}, {k: 'd', l: 'תאריך', w: 92, t: 'date'},
     {k: 'due', l: 'לתשלום עד', w: 92, t: 'date', inv: 1}, {k: 'fy', l: 'עבור שנה', w: 66, dir: 1, inv: 1}, {k: 'fm', l: 'עבור חודש', w: 66, dir: 1, inv: 1},
-    {k: 'donor', l: 'תורם (שם או מס׳)', w: 175, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 84, t: 'num'}, {k: 'sup', l: 'שם (ספק)', w: 150, list: 'bkSup', inv: 1},
+    {k: 'donor', l: 'תורם (שם או מס׳)', w: 175, list: 'bkDon'}, {k: 'amount', l: 'סכום ₪', w: 84, t: 'num'}, {k: 'mon', l: 'חודשים (אשראי חודשי)', w: 78, t: 'num'}, {k: 'sup', l: 'שם (ספק)', w: 150, list: 'bkSup', inv: 1},
     {k: 'camp', l: 'מגבית / פעילות', w: 120, list: 'bkAct'}, {k: 'method', l: 'אמצעי תשלום / שולם ל / תוצאת שיחה', w: 130, list: 'bkMet'}, {k: 'detail', l: 'פירוט / הערה', w: 170},
     {k: 'next', l: '⏰ תאריך תזכורת', w: 100, t: 'date'}, {k: 'time', l: 'שעה', w: 88, t: 'time'}, {k: 'own', l: 'הוצאה של', w: 95, list: 'bkOwn'}, ...DC.map(c => ({...c, dc: 1}))];
   /* לשוניות: כל סוג עם העמודות שלו בלבד (כמו הגיליונות בדרייב). "הכל" = טבלה אחת לכל הסוגים */
   const MODES = [['all', 'הכל (כל סוג)', null], ['out', 'הוצאות מזומן', ['d', 'amount', 'camp', 'method', 'detail', 'own']], ['in', 'הכנסות מזומן', ['d', 'donor', 'amount', 'camp', 'method', 'detail']],
-    ['don', 'תרומות', ['d', 'donor', 'amount', 'camp', 'method', 'detail', 'next']], ['com', 'התחייבויות', ['d', 'donor', 'amount', 'camp', 'method', 'detail', 'next']],
+    ['don', 'תרומות', ['d', 'donor', 'amount', 'mon', 'camp', 'method', 'detail', 'next']], ['com', 'התחייבויות', ['d', 'donor', 'amount', 'mon', 'camp', 'method', 'detail', 'next']],
     ['call', 'שיחות', ['d', 'donor', 'method', 'detail', 'next', 'time']], ['inv', 'חשבוניות / ספקים', ['d', 'due', 'fy', 'fm', 'amount', 'sup', 'camp', 'method', 'detail']]];
   const MLBL = {out: {amount: 'סכום ₪', method: 'שולם ל', detail: 'על מה', camp: 'פעילות / מגבית'}, in: {donor: 'מאת (תורם או שם)', method: 'אמצעי', camp: 'פעילות / מגבית'},
-    don: {method: 'אמצעי תשלום', camp: 'מגבית'}, com: {method: 'יעד', camp: 'מגבית', next: '⏰ מעקב'}, call: {donor: 'עם מי (תורם / שם / טלפון)', method: 'תוצאה', detail: 'מה דיברנו', next: '⏰ לחזור ב'},
+    don: {amount: 'סכום ₪ (בחודש, אם יש חודשים)', method: 'אמצעי תשלום', camp: 'מגבית'}, com: {amount: 'סכום ₪ (בחודש, אם יש חודשים)', method: 'יעד', camp: 'מגבית', next: '⏰ מעקב'}, call: {donor: 'עם מי (תורם / שם / טלפון)', method: 'תוצאה', detail: 'מה דיברנו', next: '⏰ לחזור ב'},
     inv: {d: 'תאריך דרישה', amount: 'סך ₪ (מינוס = תשלום)', camp: 'פעילות', method: 'אופן תשלום', detail: 'פירוט'}};
   const MLIST = {out: {method: 'bkPay'}, call: {method: 'bkRes'}, inv: {method: 'bkPm'}};
   let MODE = ['out', 'in', 'don', 'com', 'call', 'inv'].includes(defType) && !preset?.donor ? defType : 'all';
@@ -6617,6 +6636,11 @@ function bulkCashForm(defType, preset) {
       for (const P of rows) {
         const i = P.i, k = P.k, g = c => cell(i, c).value.trim(), dn = dnOf(P), amount = num(g('amount')), d = dOf(i), det = g('detail') || null, camp = g('camp') || null, met = g('method') || null, next = smartDate(g('next')) || null, tm = g('time') || null;
         const dname = dn ? (dn.n || dn.name) : null;
+        const mon = Math.round(num(g('mon')) || 0);
+        if ((k === 'don' || k === 'com') && mon > 1) {   // אשראי חודשי: סכום בחודש × חודשים → התחייבות חודשית
+          out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, monthly: amount, months: mon, total: Math.round(amount * mon * 100) / 100, target: met || 'אשראי חודשי', follow_up: next, notes: det, donor_name: dname, city: dn.city || null, phone: dn.phone || null});
+          continue;
+        }
         if (k === 'don' || (k === 'newd' && amount)) out.donations.push({donor_id: dn.id, d, amount, campaign: camp, method: met || 'מזומן', notes: det, donor_name: dname, city: dn.city || null, country: dn.country || null, source: 'manual'});
         if (k === 'com') out.commitments.push({donor_id: dn.id, d, state: 'התחייבות', campaign: camp, total: amount, target: met, follow_up: next, notes: det, donor_name: dname, city: dn.city || null, phone: dn.phone || null});
         if (k === 'out' && (camp === 'פרטי' || g('own') === 'פרטי')) out.private_ledger.push({status: 'פרטי', d, per_year: +d.slice(0, 4), per_month: +d.slice(5, 7), amount, activity: camp && camp !== 'פרטי' ? camp : 'בחצרות החיים', name: met, method: 'מזומן', detail: det});
