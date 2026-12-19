@@ -6417,18 +6417,43 @@ function bulkCashForm(defType, preset) {
     don: {amount: 'סכום ₪ (בחודש, אם יש חודשים)', method: 'אמצעי תשלום', camp: 'מגבית'}, com: {amount: 'סכום ₪ (בחודש, אם יש חודשים)', method: 'יעד', camp: 'מגבית', next: '⏰ מעקב'}, call: {donor: 'עם מי (תורם / שם / טלפון)', method: 'תוצאה', detail: 'מה דיברנו', next: '⏰ לחזור ב'},
     inv: {d: 'תאריך דרישה', amount: 'סך ₪ (מינוס = תשלום)', camp: 'פעילות', method: 'אופן תשלום', detail: 'פירוט'}};
   const MLIST = {out: {method: 'bkPay'}, call: {method: 'bkRes'}, inv: {method: 'bkPm'}};
-  let MODE = ['out', 'in', 'don', 'com', 'call', 'inv'].includes(defType) && !preset?.donor ? defType : 'all';
+  let MODE = 'all';
+  /* כל שורה מראה רק את השדות של הסוג שלה (במקום לשוניות) */
+  const ROWF = {don: ['d', 'donor', 'amount', 'mon', 'method', 'camp', 'detail', 'next', 'time'], com: ['d', 'donor', 'amount', 'mon', 'method', 'camp', 'detail', 'next', 'time'],
+    newd: ['donor', 'amount', 'method', 'camp', 'detail'], upd: ['donor'], call: ['d', 'donor', 'method', 'detail', 'next', 'time'], rem: ['d', 'donor', 'detail', 'next', 'time'],
+    task: ['d', 'detail', 'time', 'donor'], dnote: ['d', 'donor', 'detail'], note: ['donor', 'detail'], out: ['d', 'amount', 'method', 'camp', 'own', 'detail'],
+    in: ['d', 'donor', 'amount', 'method', 'camp', 'detail'], inv: ['d', 'due', 'fy', 'fm', 'sup', 'amount', 'camp', 'method', 'detail']};
+  const RL0 = {type: 'סוג', d: 'תאריך', donor: 'תורם', amount: 'סכום ₪', mon: 'כמה חודשים', camp: 'מגבית', method: 'איך שילם', detail: 'הערה', next: '⏰ תזכורת', time: 'שעה', own: 'הוצאה של', due: 'לתשלום עד', fy: 'עבור שנה', fm: 'עבור חודש', sup: 'ספק'};
+  const RL = {com: {method: 'איך משלם', next: '⏰ מעקב'}, newd: {donor: 'שם (משפחה ואז פרטי)', amount: 'תרומה ₪ (אם יש)'}, call: {donor: 'עם מי (תורם / שם / טלפון)', method: 'תוצאה', detail: 'מה דיברנו', next: '⏰ לחזור ב'},
+    rem: {donor: 'על מי (לא חובה)', detail: 'מה', next: '⏰ מתי'}, task: {detail: 'מה לעשות', donor: 'תורם (לא חובה)'}, note: {donor: 'שם / כותרת'},
+    out: {method: 'שולם ל', detail: 'על מה', camp: 'פעילות'}, in: {donor: 'מאת (תורם או שם)', method: 'אמצעי', camp: 'פעילות'},
+    inv: {d: 'תאריך דרישה', amount: 'סך ₪ (מינוס = תשלום)', camp: 'פעילות', method: 'אופן תשלום', detail: 'פירוט'}};
+  const PAYCH = [['מזומן', 'מזומן'], ['אשראי', 'כרטיס אשראי'], ['הו״ק', 'הוראת קבע'], ['שק', 'שק']];
+  const CHIPS = {don: {amount: 'mon', method: PAYCH}, com: {amount: 'mon', method: PAYCH}, newd: {method: PAYCH},
+    call: {method: [['תרם', 'ענה – תרם'], ['התחייב', 'ענה – התחייב'], ['לחזור', 'ענה – לחזור אליו'], ['לא ענה', 'לא ענה'], ['לא מעוניין', 'ענה – לא מעוניין']]},
+    out: {own: [['בחצרות', 'בחצרות'], ['פרטי', 'פרטי']]}, in: {method: [['מזומן', 'מזומן'], ['שק', 'שק']]}};
   let n = 15;
   const def = typeof defType === 'number' ? TYPES[defType] : defType === 'in' ? NAME.in : defType === 'out' ? NAME.out : NAME[defType] || (TYPES.includes(defType) ? defType : '');
   const m = document.createElement('div'); m.className = 'modal';
-  const inp = (i, c) => `<td class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}"><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `class="bk-date" dir="ltr"${c.k === 'd' ? ` value="${shortD(today())}"` : ''}` : c.t === 'time' ? 'type="time"' : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : c.dir ? 'dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def && MODE === 'all' ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`;
+  const inp = (i, c) => `<td class="bk-k-${c.k}${c.dc ? ' bk-dc' : ''}" style="width:calc(${c.w}px * var(--dtz,1))"><span class="bk-l">${c.l}</span><input data-r="${i}" data-c="${c.k}" ${c.t === 'date' ? `class="bk-date" dir="ltr"${c.k === 'd' ? ` value="${shortD(today())}"` : ''}` : c.t === 'time' ? 'type="time"' : c.t === 'num' ? 'inputmode="decimal" dir="ltr"' : c.dir ? 'dir="ltr"' : ''}${c.list ? ` list="${c.list}"` : ''}${c.k === 'type' && def && MODE === 'all' ? ` value="${esc(def)}"` : ''} autocomplete="off"></td>`;
   const rowHtml = i => `<tr data-row="${i}"><td class="bk-n">${i + 1}</td><td class="bk-st" data-st="${i}"></td>${COLS.map(c => inp(i, c)).join('')}</tr>`;
   const donorOpts = D.donorList.map(d => `<option value="${esc(d.n)} · ${d.id}">${esc(d.city || '')}</option>`).join('');
   const acts = uniq(['פרטי', ...activities(), ...uniqVals(S.donations, 'campaign'), ...uniqVals(S.commitments, 'campaign')]);
   let tw0 = 34 + COLS.filter(c => !c.dc).reduce((s, c) => s + c.w, 0) + 30, tw1 = tw0 + DC.reduce((s, c) => s + c.w, 0);
   m.innerHTML = `<div class="box bk-box"><div class="mv-head"><div><h3>📋 הזנה – כמו אקסל</h3><small class="muted">כל שורה = דבר אחד: תרומה, התחייבות, תורם חדש, תזכורת, שיחה, משימה, הערה, הוצאה… בוחרים בעמודה הראשונה. חצים = מעבר בין תאים (כמו באקסל), Enter = שורה הבאה. אפשר להדביק כמה שורות מאקסל.</small></div>
       <div class="row" style="margin:0"><button class="btn" data-bkdc>👤 פרטי תורם (ישוב, טלפון, ת״ז…)</button><button class="btn" data-mvclose>✕</button></div></div>
-    <div class="bk-modes">${MODES.map(([k, l]) => `<button type="button" class="btn sm" data-bkmode="${k}">${l}</button>`).join('')}<span class="muted" style="font-size:12px">תאריך: "13" = ה-13 בחודש הזה · משנים תאריך – השורות שמתחת מתעדכנות לבד · קונטרול+גלגלת = הגדלה / הקטנה · מתחילים להקליד והמילה משלימה את עצמה</span></div><style data-bkcss></style>
+    <div class="bk-modes"><span class="muted" style="font-size:12px"><b>בכל שורה בוחרים סוג</b> (מקלידים אות ראשונה: ת = תרומה, ה = התחייבות, ש = שיחה, מ = משימה, הו = הוצאה…), ונפתחים רק השדות שלו · Enter = שורה חדשה מאותו סוג · תאריך: "13" = ה-13 בחודש הזה · משנים תאריך – השורות שמתחת מתעדכנות לבד · קונטרול+גלגלת = הגדלה / הקטנה · מתחילים להקליד והמילה משלימה את עצמה</span></div><style data-bkcss></style><style>
+.bk-t thead{display:none}.bk-t,.bk-t tbody{display:block;min-width:0!important;width:100%}
+.bk-t tr{display:flex;flex-wrap:wrap;align-items:stretch;border:1px solid var(--border-2);border-radius:8px;margin:0 0 6px;background:var(--surface);overflow:hidden}
+.bk-t td{display:flex;flex-direction:column;justify-content:flex-end;border:0;border-inline-start:1px solid var(--border);flex:0 0 auto}
+.bk-t td.bk-dc,.bk-t.bk-dcon td.bk-dc{display:flex}.bk-t td.bk-off,.bk-t.bk-dcon td.bk-off{display:none!important}
+.bk-t td.bk-n,.bk-t td.bk-st{justify-content:center;align-items:center;width:30px!important}
+.bk-t .bk-l{font-size:calc(10.5px * var(--dtz,1));color:var(--muted);padding:3px 7px 0;white-space:nowrap}
+.bk-t td.bk-k-detail{flex:1 1 150px}.bk-t td.bk-k-type{width:calc(125px * var(--dtz,1))!important}.bk-t td.bk-k-d{width:calc(82px * var(--dtz,1))!important}.bk-t td.bk-k-camp{width:calc(105px * var(--dtz,1))!important}.bk-t td.bk-k-type input{font-weight:700;color:var(--brand)}
+.bk-t tr:not([data-k]) td.bk-k-type input,.bk-t tr[data-k=""] td.bk-k-type input{font-weight:400;color:var(--ink)}
+.bk-chips{display:flex;gap:3px;padding:2px 5px 0}.bk-chip{border:1px solid var(--border-2);border-radius:12px;padding:1px 8px;font:inherit;font-size:calc(12px * var(--dtz,1));background:#fff;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.bk-chip.on{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:700}.bk-t td.bk-hasch{width:auto!important}
+</style>
     <datalist id="bkSup">${payeeNames().map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkPay">${uniq([...payeeNames(), ...uniqVals(S.cash, 'name')]).map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <datalist id="bkRes">${uniq([...RESULTS, 'שיחה']).map(a => `<option>${esc(a)}</option>`).join('')}</datalist><datalist id="bkPm">${PAY_METHODS().map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
     <datalist id="bkType">${TYPES.map(t => `<option>${t}</option>`).join('')}</datalist><datalist id="bkDon">${donorOpts}</datalist><datalist id="bkOwn"><option>בחצרות</option><option>פרטי</option></datalist><datalist id="bkCity">${uniqVals(S.donors, 'city').map(a => `<option>${esc(a)}</option>`).join('')}</datalist>
@@ -6446,7 +6471,7 @@ function bulkCashForm(defType, preset) {
     const anyInv = [...m.querySelectorAll('input[data-c="type"]')].some(x => typeOf(x.value) === 'inv'); return new Set(COLS.filter(c => !c.inv || anyInv).map(c => c.k)); };
   const isVis = c => visKeys().has(c.k) && (!c.dc || tbl.classList.contains('bk-dcon'));
   const applyMode = () => { const V = visKeys(), L = MLBL[MODE] || {};
-    $('[data-bkcss]', m).textContent = COLS.filter(c => !c.dc && !V.has(c.k)).map(c => `.bk-t .bk-k-${c.k}`).join(',') + (COLS.some(c => !c.dc && !V.has(c.k)) ? '{display:none}' : '');
+    $('[data-bkcss]', m).textContent = ''; if (typeof rowsF === 'function') rowsF();
     COLS.forEach(c => { const th = $(`th[data-hk="${c.k}"]`, m); if (th) th.textContent = L[c.k] || c.l;
       const ls = (MLIST[MODE] || {})[c.k] || c.list; if (ls) m.querySelectorAll(`input[data-c="${c.k}"]`).forEach(x => x.setAttribute('list', ls)); });
     m.querySelectorAll('[data-bkmode]').forEach(x => x.classList.toggle('primary', x.dataset.bkmode === MODE));
@@ -6457,7 +6482,7 @@ function bulkCashForm(defType, preset) {
   // תאריך בכל שורה: מה שכתוב, ואם ריק – כמו השורה שלמעלה (ובשורה הראשונה – היום)
   const dOf = i => { for (let j = i; j >= 0; j--) { const v = cell(j, 'd').value.trim(); if (v) return smartDate(v) || today(); } return today(); };
   const kOf = i => typeOf(cell(i, 'type').value) || (MODE !== 'all' ? MODE : null);
-  const showDc = on => { tbl.classList.toggle('bk-dcon', on); tbl.style.minWidth = `calc(${on ? tw1 : tw0}px * var(--dtz,1))`; $('[data-bkdc]', m).classList.toggle('primary', on); };
+  const showDc = on => { tbl.classList.toggle('bk-dcon', on); setTimeout(() => rowsF(), 0); tbl.style.minWidth = `calc(${on ? tw1 : tw0}px * var(--dtz,1))`; $('[data-bkdc]', m).classList.toggle('primary', on); };
   const num = s => +String(s || '').replace(/[₪$,\s]/g, '').replace(/[^\d.\-]/g, '') || 0;
   const toIso = s => { s = String(s || '').trim(); let x; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if ((x = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/))) return `${x[3].length === 2 ? '20' + x[3] : x[3]}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`; return ''; };
   const toTime = s => { const x = String(s || '').trim().match(/^(\d{1,2})[:.]?(\d{2})$/); return x && +x[1] < 24 && +x[2] < 60 ? `${x[1].padStart(2, '0')}:${x[2]}` : ''; };
@@ -6514,7 +6539,7 @@ function bulkCashForm(defType, preset) {
           if (q === 'who') { if (raw && !hasD) errs.push('התורם לא זוהה – בוחרים מהרשימה'); else if (!hasD && !g('detail')) errs.push('חסר תורם או פירוט'); }
         }
         if (k === 'upd' && P.ref) errs.push('זה תורם חדש מהטבלה – את הפרטים כותבים בשורת "תורם חדש" שלו');
-        if (k !== 'newd' && k !== 'upd' && raw && !hasD && !NEED[k].includes('donor') && !['rem', 'call', 'in', 'inv'].includes(k)) errs.push('התורם לא זוהה – בוחרים מהרשימה או מוחקים');
+        if (k !== 'newd' && k !== 'upd' && raw && !hasD && !NEED[k].includes('donor') && !['rem', 'call', 'in', 'inv', 'note', 'task'].includes(k)) errs.push('התורם לא זוהה – בוחרים מהרשימה או מוחקים');
         for (const dc of ['d', 'next', 'due']) if (g(dc) && !smartDate(g(dc))) errs.push(`תאריך לא ברור: "${g(dc)}" (כותבים למשל 13 או 13/12)`);
         if (k === 'call' && !hasD) { if (!raw && !g('detail')) errs.push('חסר עם מי דיברנו או מה דיברנו'); else if (!errs.length) P.info = raw ? `שיחה כללית עם ${raw} (בלי כרטיס תורם)` : 'שיחה כללית (בלי תורם)'; }
         if (k === 'inv' && !errs.length) { const amt = num(g('amount')), dd = dOf(i), sk = campKey(g('sup'));
@@ -6538,20 +6563,44 @@ function bulkCashForm(defType, preset) {
   const info = () => { const P = plan[cur], el = $('[data-bkinfo]', m); el.className = 'bk-info' + (P ? P.errs.length ? ' err' : P.fill ? ' warn' : ' ok' : '');
     el.textContent = P ? `שורה ${cur + 1}: ${P.msg}` : `שורה ${cur + 1}: ריקה`; };
   m.addEventListener('focusin', e => { const t = e.target.closest('input[data-r]'); if (t && +t.dataset.r !== cur) { cur = +t.dataset.r; info(); } });
-  const addRows = k => { const last = n ? cell(n - 1, 'd').value : ''; tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); for (let j = n; j < n + k; j++) cell(j, 'd').value = last || shortD(today()); n += k; };
+  const trOf = i => $(`tr[data-row="${i}"]`, m);
+  const rowF = i => { const tr = trOf(i); if (!tr) return; const k = typeOf(cell(i, 'type').value) || '', F = new Set(k ? ROWF[k] : []);
+    tr.dataset.k = k;
+    const monOn = (k === 'don' || k === 'com') && (tr.classList.contains('bk-mon') || num(cell(i, 'mon').value) > 0); tr.classList.toggle('bk-mon', monOn);
+    const dcOn = !!k && (k === 'newd' || k === 'upd' || tbl.classList.contains('bk-dcon'));
+    for (const c of COLS) { const el = cell(i, c.k), td = el.closest('td'); let on = c.k === 'type' || (c.dc ? dcOn : F.has(c.k)); if (c.k === 'mon' && !monOn) on = false; if (c.k === 'time' && k !== 'task' && !el.value && !cell(i, 'next').value.trim()) on = false;
+      td.classList.toggle('bk-off', !on); if (!on) continue;
+      const lb = td.querySelector('.bk-l'); if (lb) lb.textContent = c.k === 'type' && !k ? 'סוג – בוחרים כאן' : c.k === 'amount' && monOn ? 'בחודש ₪' : (RL[k] || {})[c.k] || RL0[c.k] || c.l;
+      const ls = (MLIST[k] || {})[c.k] || c.list; if (ls) el.setAttribute('list', ls);
+      const ch = (CHIPS[k] || {})[c.k]; let box = td.querySelector('.bk-chips');
+      if (!ch) { if (box) box.remove(); td.classList.remove('bk-hasch'); continue; }
+      const list = ch === 'mon' ? [['חד פעמי', ''], ['חודשי', '1']] : ch, key = k + ':' + c.k;
+      if (!box || box.dataset.key !== key) { if (box) box.remove(); box = document.createElement('div'); box.className = 'bk-chips'; box.dataset.key = key;
+        box.innerHTML = list.map(([l, v]) => `<button type="button" tabindex="-1" class="bk-chip" data-chip="${esc(v)}" data-chipf="${ch === 'mon' ? 'mon' : c.k}" data-chipr="${i}">${l}</button>`).join(''); td.insertBefore(box, el); }
+      td.classList.add('bk-hasch');
+      box.querySelectorAll('.bk-chip').forEach(b => b.classList.toggle('on', ch === 'mon' ? (b.dataset.chip === '1') === monOn : el.value.trim() === b.dataset.chip));
+    } };
+  const rowsF = () => { for (let i = 0; i < n; i++) rowF(i); };
+  m.addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (!b) return; e.preventDefault(); const i = +b.dataset.chipr, f = b.dataset.chipf, tr = trOf(i);
+    if (f === 'mon') { if (b.dataset.chip) { tr.classList.add('bk-mon'); rowF(i); cell(i, 'mon').focus(); } else { tr.classList.remove('bk-mon'); cell(i, 'mon').value = ''; rowF(i); } }
+    else { const el = cell(i, f); el.value = el.value.trim() === b.dataset.chip ? '' : b.dataset.chip; rowF(i); }
+    sumUp(); });
+  m.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.c === 'type') rowF(+t.dataset.r); });
+  const addRows = k => { const last = n ? cell(n - 1, 'd').value : ''; tb.insertAdjacentHTML('beforeend', Array.from({length: k}, (_, j) => rowHtml(n + j)).join('')); for (let j = n; j < n + k; j++) cell(j, 'd').value = last || shortD(today()); n += k; rowsF(); };
   // משנים תאריך בשורה – כל השורות הריקות שמתחתיה מקבלות אותו תאריך (עד שורה שבה שינו תאריך בעצמם)
   const dateDown = i => { const v = cell(i, 'd').value; for (let j = i + 1; j < n; j++) { const c = cell(j, 'd'); if (c.dataset.man) break; if (!filled(j)) c.value = v; } };
   // תאריך תזכורת / לתשלום: לחיצה על תא ריק = התאריך של היום (ומשנים אם צריך)
   m.addEventListener('mousedown', e => { const t = e.target.closest('input.bk-date'); if (t && t.dataset.c !== 'd' && !t.value) { t.value = shortD(today()); setTimeout(() => { try { t.select(); } catch (_) {} }, 0); } });
   const autoInv = () => { if (MODE === 'all') applyMode(); };
-  const autoDc = () => { if (!tbl.classList.contains('bk-dcon') && [...m.querySelectorAll('input[data-c="type"]')].some(x => ['newd', 'upd'].includes(typeOf(x.value)))) showDc(true); };
+  const autoDc = () => { if (false && !tbl.classList.contains('bk-dcon') && [...m.querySelectorAll('input[data-c="type"]')].some(x => ['newd', 'upd'].includes(typeOf(x.value)))) showDc(true); };
   m.addEventListener('change', e => { const t = e.target;
     if (t.matches && t.matches('input.bk-date') && t.value.trim()) { const iso = smartDate(t.value); if (iso) t.value = shortD(iso); if (t.dataset.c === 'd') { t.dataset.man = 1; dateDown(+t.dataset.r); } }
-    autoDc(); autoInv(); sumUp(); });
+    if (t.dataset && t.dataset.c === 'type' && typeOf(t.value)) t.value = NAME[typeOf(t.value)];
+    if (t.dataset && t.dataset.r != null) rowF(+t.dataset.r); autoDc(); autoInv(); sumUp(); });
   // השלמה אוטומטית כמו באקסל: מקלידים "מז" ← "מזומן" (החלק המושלם מסומן, אפשר להמשיך להקליד)
   m.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[list]') || t.dataset.c === 'donor' || e.inputType !== 'insertText') return;
     const v = t.value; if (!v || t.selectionStart !== v.length) return; const dl = document.getElementById(t.getAttribute('list')); if (!dl) return;
-    const hits = [...dl.options].map(o => o.value).filter(o => o.startsWith(v) && o !== v); if (!hits.length) return;
+    const opts = [...dl.options].map(o => o.value); if (opts.includes(v)) return; const hits = opts.filter(o => o.startsWith(v) && o !== v); if (!hits.length) return;
     let p = hits[0]; for (const h of hits) { let j = 0; while (j < p.length && p[j] === h[j]) j++; p = p.slice(0, j); }
     if (p.length > v.length) { t.value = p; t.setSelectionRange(v.length, p.length); } });
   m.addEventListener('click', e => { const b = e.target.closest('[data-bkmode]'); if (b) setMode(b.dataset.bkmode); }); m.addEventListener('input', e => { if (e.target.closest('tr.bk-err,tr.bk-ok,tr.bk-warn')) sumUp(); });
@@ -6566,12 +6615,14 @@ function bulkCashForm(defType, preset) {
       if (c.k === 'd') el.dataset.man = 1;
       el.value = c.t === 'date' ? (smartDate(v) ? shortD(smartDate(v)) : v) : c.t === 'time' ? toTime(v) : c.t === 'num' ? String(num(v) || '') : c.k === 'donor' ? (exact(v) ? `${exact(v).n} · ${exact(v).id}` : v) : c.k === 'type' && typeOf(v) ? NAME[typeOf(v)] : v; }));
     if (MODE === 'all' && c0 + lines[0].split('\t').length > COLS.findIndex(c => c.dc)) showDc(true);
-    autoDc(); sumUp(); toast(`הודבקו ${lines.length} שורות`);
+    rowsF(); autoDc(); sumUp(); toast(`הודבקו ${lines.length} שורות`);
   });
   // מקלדת כמו באקסל: חצים = מעבר בין תאים. נכנסים לתא עם חץ – כל התוכן מסומן, והחץ הבא כבר עובר תא.
   // אחרי שמתחילים להקליד – חץ ימינה / שמאלה זז קודם בתוך הטקסט, ובקצה הטקסט עובר לתא הבא
   let navEl = null;
-  const go = (r, ci) => { const el = cell(r, COLS[ci].k); if (!el) return; el.focus(); navEl = el; try { el.select(); } catch (_) {} el.closest('td').scrollIntoView({block: 'nearest', inline: 'nearest'}); };
+  const shown = (r, ci) => { const el = cell(r, COLS[ci].k); return el && !el.closest('td').classList.contains('bk-off'); };
+  const go = (r, ci) => { if (!shown(r, ci)) { const j = COLS.findIndex((c, x) => x > 0 && shown(r, x)); ci = j > 0 ? j : 0; } const el = cell(r, COLS[ci].k); if (!el) return; el.focus(); navEl = el; try { el.select(); } catch (_) {} el.closest('td').scrollIntoView({block: 'nearest', inline: 'nearest'}); };
+  const visColR = (r, ci, dir) => { for (ci += dir; ci >= 0 && ci < COLS.length; ci += dir) if (shown(r, ci)) return ci; return -1; };
   const visCol = (ci, dir) => { for (ci += dir; ci >= 0 && ci < COLS.length; ci += dir) if (isVis(COLS[ci])) return ci; return -1; };
   m.addEventListener('input', e => { if (e.target === navEl) navEl = null; });
   m.addEventListener('mousedown', e => { if (e.target.closest('input[data-r]')) navEl = null; });
@@ -6580,7 +6631,11 @@ function bulkCashForm(defType, preset) {
     const r0 = +t.dataset.r, ci = COLS.findIndex(c => c.k === t.dataset.c);
     // עמודה עם רשימת בחירה, אחרי שהתחילו להקליד: חץ למטה / למעלה בוחר מהרשימה (Enter עדיין יורד שורה)
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t.list && t !== navEl && t.value) return;
-    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); const r = r0 + 1; if (r >= n) addRows(5); go(r, ci); return; }
+    if (e.key === 'Enter' && t.dataset.c === 'type' && typeOf(t.value)) { e.preventDefault(); t.value = NAME[typeOf(t.value)]; rowF(r0); sumUp();
+      const j = COLS.findIndex((c, x) => x > 0 && c.k !== 'd' && shown(r0, x) && !(c.k === 'donor' && exact(cell(r0, 'donor').value))); go(r0, j > 0 ? j : 0); return; }
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); const r = r0 + 1; if (r >= n) addRows(5);
+      if (e.key === 'Enter' && !cell(r, 'type').value.trim() && !filled(r) && typeOf(cell(r0, 'type').value)) { cell(r, 'type').value = NAME[typeOf(cell(r0, 'type').value)]; rowF(r); if (ci === 0) { const j = COLS.findIndex((c, x) => x > 0 && shown(r, x)); if (j > 0) ci = j; } }
+      go(r, ci); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); if (r0 > 0) go(r0 - 1, ci); return; }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.shiftKey) return;
     // הטבלה מימין לשמאל: חץ שמאלה = העמודה הבאה
@@ -6590,7 +6645,7 @@ function bulkCashForm(defType, preset) {
       const fwd = (e.key === 'ArrowLeft') === rtl;   // החץ מזיז את הסמן לסוף הטקסט
       if (v && (a !== b || (fwd ? b < v.length : a > 0))) return;   // עוד יש לאן לזוז בתוך הטקסט
     }
-    const nc = visCol(ci, dir); if (nc < 0) return;
+    const nc = visColR(r0, ci, dir); if (nc < 0) return;
     e.preventDefault(); go(r0, nc);
   });
   const close = () => m.remove();
@@ -6654,8 +6709,8 @@ function bulkCashForm(defType, preset) {
           if (tm && next) timed(`לחזור ל${who || 'שיחה'}` + (det ? ' – ' + det : ''), next); }
         if (k === 'rem' && tm) timed(det || `תזכורת: ${dname}`, next || d);
         else if (k === 'rem') { const when = next || d; if (dn) out.calls.push({donor_id: dn.id, result: 'תזכורת', notes: det, next_date: when}); else out.tasks.push({title: det, d: when, t: tm, t_end: tEnd(tm), notes: null, donor_id: null, remind_min: 30, updated_at: now()}); }
-        if (k === 'task') out.tasks.push({title: det, d: next || d, t: tm, t_end: tEnd(tm), notes: dn ? `${dname} (${dn.id})` : null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: now()});
-        if (k === 'note') out.notes.push({title: dn ? dname : null, body: det, items: [], pinned: false, updated_at: now()});
+        if (k === 'task') out.tasks.push({title: det, d: next || d, t: tm, t_end: tEnd(tm), notes: dn ? `${dname} (${dn.id})` : g('donor') || null, donor_id: dn ? dn.id : null, remind_min: 30, updated_at: now()});
+        if (k === 'note') out.notes.push({title: dn ? dname : g('donor') || null, body: det, items: [], pinned: false, updated_at: now()});
         if (k === 'dnote') { const cur = S.donors.find(x => x.id === dn.id); const txt = `${fdate(d)}: ${det}`;
           applyRowsQuiet('donors', await api.update('donors', dn.id, {notes: cur && String(cur.notes || '').trim() ? cur.notes + '\n' + txt : txt})); add('הערות בכרטיס'); }
         if (!['call', 'task', 'rem'].includes(k) && (tm || (next && k !== 'com'))) { const what = [NAME[k].replace(/ \(.*\)/, ''), dname, amount ? money(amount) : '', camp, det].filter(Boolean).join(' · ');
@@ -6672,7 +6727,8 @@ function bulkCashForm(defType, preset) {
   if (def === NAME.newd || def === NAME.upd) showDc(true);
   if (preset && preset.sup) cell(0, 'sup').value = preset.sup;
   applyMode();
-  if (MODE !== 'all') { const c0 = COLS.find(c => isVis(c) && c.k !== 'd'); cell(0, c0.k).focus(); } else cell(0, !def ? 'type' : preset?.donor ? 'amount' : 'donor').focus();
+  rowsF();
+  if (!def) cell(0, 'type').focus(); else { const ci = COLS.findIndex((c, x) => x > 0 && c.k !== 'd' && shown(0, x) && (!preset?.donor || c.k !== 'donor')); cell(0, COLS[ci > 0 ? ci : 0].k).focus(); }
 }
 
 /* מסך מלא של טבלה – Esc לסגירה, חצים למעבר בין שורות; מעבר לדף אחר סוגר */
